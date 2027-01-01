@@ -1,21 +1,27 @@
 # 5. Cone types and cone select
 
-Status: **planned**, not started. Open questions are at the end.
+Status: **planned**, not started.
+
+## Decisions (owner)
+- The small cone gets no shortcuts: it reaches nothing the classic cannot.
+- All three cones are available from the start.
 
 ## The three cones
 | Cone | Plays like | Cost to build |
 | --- | --- | --- |
 | Classic (orange, round) | As now | none |
-| Safety (green and yellow, small) | Quicker, hops a bit higher, thrown further by hazards | low |
+| Safety (green and yellow, small) | Quicker on the ground, thrown further by hazards | low |
 | No waiting (yellow, triangular) | Lurches from face to face when flopped; tips more easily over a side than a corner | high |
 
 ## Safety cone
 - About 80% size, 0.74 m tall. That is still too tall for the 0.68 m garage door,
   so the flop puzzle survives, by only 6 cm.
-- Speed about +15%.
-- Hop: go carefully. A full hop with perfect timing now rises about 2.04 m.
-  Adding 12% to take-off speed makes that 2.57 m, which clears the 2.25 m garden
-  wall. Start nearer +4% and check every wall and ledge.
+- Walking speed about +15%.
+- No shortcuts means the same hop height and hop length as the classic, at most.
+  A faster cone jumps further unless its speed in the air is capped to the
+  classic's, so cap it.
+- A test compares the two cones' highest and longest hops, including perfectly
+  timed ones.
 - Knock-back needs its own multiplier (start at 1.35). Hazards and wind set the
   cone's speed directly, so being lighter would change nothing.
 
@@ -50,7 +56,3 @@ Status: **planned**, not started. Open questions are at the end.
 2. Safety cone and select screen.
 3. Triangle roll spike, then a playtest.
 4. No-waiting cone, if the spike is good.
-
-## Open questions
-- May the small cone take shortcuts the classic cannot? Proposed: no.
-- All cones available from the start, or earned? Proposed: from the start.
