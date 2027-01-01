@@ -66,7 +66,10 @@ the classic, and sliders for the lurch. The main game does not offer the cone.
   past straight and back, like the classic's, sliding on its face.
 - `heaveSlow`, `heaveQuick`, `drop`, `gather` and `slew` are the numbers to tune.
 - The scripted player, using the classic's routes, finishes all five districts
-  with it, mostly upright. No person has played it in a district.
+  with it, mostly upright. Since the swing into the drag, it has to crawl about
+  15 cm further past the suburbs garage door before standing, or its point
+  catches. Finishing this cone means covering that in the tests. No person has
+  played it in a district.
 
 ## Not checked
 - Whether the safety cone feels good to play, and whether highway gusts are now
