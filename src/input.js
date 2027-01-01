@@ -66,7 +66,9 @@ export class Input {
     let ding = k('KeyE', 'KeyF') || this.touch.ding;
     let reset = k('KeyR') || this.touch.reset;
 
-    const pad = navigator.getGamepads?.().find((p) => p);
+    let pad;
+    // Sandboxed frames can refuse the Gamepad API by throwing.
+    try { pad = navigator.getGamepads?.().find((p) => p); } catch { pad = null; }
     if (pad) {
       const dead = (v) => (Math.abs(v) > 0.18 ? v : 0);
       x += dead(pad.axes[0]);

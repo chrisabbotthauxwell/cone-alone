@@ -23,7 +23,12 @@ const clockText = (seconds) => {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
 
-await initPhysics();
+try {
+  await initPhysics();
+} catch (error) {
+  document.body.textContent = `Cone Alone could not start its physics engine (WebAssembly). ${error.message}`;
+  throw error;
+}
 const canvas = $('#game');
 const view = new View(canvas);
 const audio = new Audio();
@@ -188,6 +193,7 @@ function frame(now) {
     const controls = input.read(view.yaw);
     acc += dt;
     while (acc >= STEP && mode === 'playing') {
+      view.remember();
       sim.step(controls);
       save.seconds += STEP;
       acc -= STEP;
@@ -195,6 +201,7 @@ function frame(now) {
     }
     const cone = sim.cone, v = cone.vel;
     audio.motion(Math.hypot(v.x, v.z), cone.grounded, cone.upright);
+    view.alpha = acc / STEP;
     view.update(dt, clock);
     updateHud(cone);
   } else {
