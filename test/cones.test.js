@@ -90,3 +90,21 @@ test('hazards and wind throw it further', () => {
   };
   assert.ok(blown('safety') > blown('classic') * 1.1, `${blown('safety')} against ${blown('classic')}`);
 });
+
+// The prototype: enough to stop it rotting before it is finished.
+test('the three-sided cone lurches round foot first, then drags', () => {
+  const sim = with_('nowaiting');
+  run(sim, 0.05, { ...F, flop: true });
+  run(sim, 1.2);
+  const from = sim.cone.pos.z;
+  let lurches = 0;
+  run(sim, 3, F, (s) => { if (s.cone.lurched) { s.cone.lurched = false; lurches++; } });
+  assert.ok(lurches >= 2, `${lurches} lurches`);
+  assert.ok(sim.cone.dragging, 'should be hauling by now');
+  assert.ok(sim.cone.pos.z < from - 2, `only got from ${from} to ${sim.cone.pos.z}`);
+
+  run(sim, 1);
+  const rest = sim.cone.pos.z;
+  run(sim, 1);
+  assert.ok(Math.abs(sim.cone.pos.z - rest) < 0.01, 'stays on its face when let go');
+});

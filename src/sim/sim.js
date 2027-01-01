@@ -252,7 +252,7 @@ export class Sim {
       }
     }
 
-    const g = L.goal;
+    const g = !L.practice && L.goal;
     if (!this.done && g && Math.hypot(p.x - g[0], p.z - g[2]) < 1.5 && Math.abs(p.y - g[1]) < 1.5 && cone.grounded && this.respawnTimer <= 0) {
       this.done = true;
       this.emit('goal');

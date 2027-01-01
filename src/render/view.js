@@ -223,7 +223,7 @@ export class View {
 
     // Goal beacon (the crew makes its own light).
     this.beacon = null;
-    if (!(level.decor || []).some((d) => d.kind === 'crew')) {
+    if (!level.practice && !(level.decor || []).some((d) => d.kind === 'crew')) {
       this.beacon = new THREE.Mesh(
         new THREE.CylinderGeometry(0.9, 0.9, 3, 28, 1, true),
         new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),

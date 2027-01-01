@@ -42,13 +42,16 @@ export const group = (...kids) => {
 const skins = new Map();
 /** A cone of the given profile. The outer group is left unscaled for animation to use. */
 export function coneModel(id) {
-  const { id: key, size, look } = profileFor(id);
+  const profile = profileFor(id);
+  const { id: key, size, sides, look } = profile;
   if (!skins.has(key)) {
     const t = coneSkin(look);
     skins.set(key, new THREE.MeshStandardMaterial({
       map: t.map, roughness: 0.48, emissive: 0xffffff, emissiveMap: t.glow, emissiveIntensity: 0.22, side: THREE.DoubleSide,
+      flatShading: sides === 3,
     }));
   }
+  if (sides === 3) return group(threeSided(profile, skins.get(key)));
   const base = C(0.33, 0.34, 0.08, mat(look.base, { roughness: 0.9 }), 0, 0.04, 0, 8);
   const collar = C(0.235, 0.25, 0.03, look.collar, 0, 0.095, 0, 24);
   const body = mesh(new THREE.CylinderGeometry(0.058, 0.22, 0.84, 28, 1, true), skins.get(key), 0, 0.5, 0);
@@ -59,6 +62,22 @@ export function coneModel(id) {
   const shape = group(base, collar, body, lip, hole);
   shape.scale.setScalar(size);
   return group(shape);
+}
+
+/** Flat faces with corners where the collider has them: the first along +x. */
+function threeSided({ baseR, baseH, botR, topR, height, look }, skin) {
+  const prism = (top, bottom, h, y, material, open = false) =>
+    mesh(new THREE.CylinderGeometry(top, bottom, h, 3, 1, open, Math.PI / 2), material, 0, y, 0);
+  const lip = mesh(new THREE.TorusGeometry(topR, 0.014, 6, 3), mat(look.collar), 0, height, 0);
+  lip.rotation.x = Math.PI / 2;
+  const hole = mesh(new THREE.CircleGeometry(topR * 0.8, 3), mat(0x150a05), 0, height - 0.005, 0, false);
+  hole.rotation.x = -Math.PI / 2;
+  return group(
+    prism(baseR, baseR, baseH, baseH / 2, mat(look.base, { roughness: 0.9, flatShading: true })),
+    prism(botR * 1.06, botR * 1.12, 0.03, baseH + 0.015, mat(look.collar, { flatShading: true })),
+    prism(topR, botR, height - baseH, (height + baseH) / 2, skin, true),
+    lip, hole,
+  );
 }
 
 export function vehicle(kind, colorIndex) {
