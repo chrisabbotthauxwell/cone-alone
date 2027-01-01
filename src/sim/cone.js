@@ -23,8 +23,11 @@ export const TUNE = {
   rollRadius: 1.5,    // circle it rolls in; its shape alone would give about 1.1
   dragSpeed: 1.5,     // average speed once the foot leads and it hauls itself along
   swingDamping: 0.3,  // how quickly it stops swinging behind the foot: 1 settles dead straight
-  lurch: 5,           // three-sided cone: how fast it heaves up over each edge, radians a second
-  lurchRest: 0.08,    // and how long it gathers itself on each face
+  // The three-sided cone, which heaves over one edge at a time:
+  heaveSlow: 0.55,    // seconds to haul itself up the first time
+  heaveQuick: 0.22,   // and once it has momentum
+  drop: 50,           // how fast it picks up speed falling off the top, radians/s each second
+  gather: 0.08,       // pause before the first heave
 };
 
 const UP = { x: 0, y: 1, z: 0 };
@@ -120,8 +123,9 @@ export class Cone {
     this.edgeTime = 0;
     this.toppling = false;  // went over an edge, and will not right itself until it lands
     this.launched = false;  // off the ground with its speed already settled
-    this.heaveWait = 0;     // three-sided only: rest between lurches
     this.heave = null;      // three-sided only: the edge it is heaving itself over
+    this.roll3 = 0;         // three-sided only: momentum built up by lurching, 0 to 1
+    this.idle3 = 0;         // and how long since it was last lurching
   }
 
   /** Walking speed for the current momentum. */
@@ -171,7 +175,7 @@ export class Cone {
     const c = this.body.worldCom();
     // How far the surface should be below the weight at this tilt, plus a little.
     const { baseR, size } = this.profile;
-    const reach = 0.09 * size * u.y + baseR * Math.sqrt(Math.max(0, 1 - u.y * u.y)) + 0.1;
+    const reach = 0.09 * size * u.y + baseR * Math.sqrt(Math.max(0, 1 - u.y * u.y)) + (this.heave ? 0.3 : 0.1);
     if (this.below(c.x, c.y, c.z, reach)) return false;
     if (mag > 0.05 && u.y > 0.95) {
       let x = 0, z = 0; // which way the ground is
@@ -278,7 +282,7 @@ export class Cone {
     for (const c of this.colliders) c.setFriction(teeter ? 0.7 : upright ? 0.02 : lurching ? 1.4 : rolling ? 0.08 : 0.7);
 
     // A lurch that is interrupted, say by going over a ledge, is forgotten.
-    if (!this.grounded || !lying || teeter || this.dragging || env.ride) this.heave = null;
+    if (this.airTime > 0.12 || !lying || teeter || this.dragging || env.ride) this.heave = null;
 
     let vx = v.x, vy = v.y, vz = v.z;
     const jumpPressed = input.jump && !this.jumpWas;
@@ -330,9 +334,9 @@ export class Cone {
       } else if (surf.vel.y !== 0) {
         vy = surf.vel.y;
       }
-    } else if (this.grounded && lying && !teeter) {
+    } else if ((this.grounded || this.heave) && lying && !teeter) {
       if (this.profile.sides === 3 && !this.dragging) {
-        this.lurch(dt, dir, mag, u, ground.normal);
+        this.lurch(dt, dir, mag, u, ground?.normal ?? UP, env);
         ({ x: vx, y: vy, z: vz } = this.rolled);
       } else {
         this.roll(dt, dir, mag, u, ground.normal, surf, { vx, vz });
@@ -551,28 +555,24 @@ export class Cone {
   }
 
   /**
-   * Three sides do not roll: pushed, the cone heaves itself up over one edge,
-   * drops onto the next face, gathers itself and heaves again. The taper walks it
-   * round in the same kind of arc as the others, in steps.
+   * Three sides do not roll: pushed, the cone hauls itself up onto one edge, hangs,
+   * and drops onto the next face. The first heave is slow and heavy; each one after
+   * carries some momentum and comes quicker. The taper walks it round in the same
+   * kind of arc as the others, in steps.
    */
-  lurch(dt, dir, mag, u, n) {
+  lurch(dt, dir, mag, u, n, env) {
     const flat = Math.hypot(u.x, u.z);
     const tip = { x: u.x / flat, z: u.z / flat };
-    const t = { x: tip.z, z: -tip.x };
     const v = this.body.linvel();
-    const w = this.body.angvel();
     this.rolled = { x: v.x, y: v.y, z: v.z };
     this.swing = 0;
-    const face = this.faceDown(u, n);
-    const resting = face.square > 0.93 && Math.hypot(w.x, w.y, w.z) < 2;
-    if (!resting) this.heaveWait = TUNE.lurchRest;
-    else this.heaveWait = Math.max(0, this.heaveWait - dt);
 
-    let heave = this.heave;
-    // Past the balance point the next face is the lower one: let gravity finish it.
-    if (heave && (face.index !== heave.face || (heave.left -= dt) <= 0)) heave = this.heave = null;
-
-    if (!heave) {
+    if (!this.heave) {
+      const face = this.faceDown(u, n);
+      const w = this.body.angvel();
+      const resting = face.square > 0.93 && Math.hypot(w.x, w.y, w.z) < 2;
+      this.idle3 += dt;
+      if (this.idle3 > 0.25) this.roll3 = 0; // stopped: the next one is heavy again
       if (mag <= 0.05) return;
       const turn = Math.atan2(tip.x * dir.z - tip.z * dir.x, -(tip.x * dir.x + tip.z * dir.z));
       // Foot in front and lying flat: stop lurching and haul.
@@ -580,27 +580,82 @@ export class Cone {
         this.dragging = true;
         return;
       }
-      if (Math.abs(turn) < 2.8) this.rollSign = turn > 0 ? -1 : 1;
-      if (!resting || this.heaveWait > 0) return;
-      const com = this.body.worldCom();
-      const hit = this.below(com.x, com.y, com.z, 1);
-      if (!hit) return;
-      const h = hit.timeOfImpact, a = h * Math.sqrt(3); // centre to edge, for an equal-sided face
-      const s = this.rollSign;
-      heave = this.heave = {
-        face: face.index, sign: s, left: 0.6, rate: TUNE.lurch * (0.6 + 0.4 * mag),
-        pivot: { x: com.x + s * t.x * a, y: com.y - h, z: com.z + s * t.z * a }, // the leading edge
-      };
+      if (Math.abs(turn) < 2.8) {
+        const sign = turn > 0 ? -1 : 1;
+        if (sign !== this.rollSign) this.roll3 = 0;
+        this.rollSign = sign;
+      }
+      if (!resting || this.idle3 < TUNE.gather * (1 - this.roll3)) return;
+      this.heave = this.startHeave(face, tip);
       this.lurched = true;
     }
 
-    // Turn about the leading edge, carrying the weight up and over it.
-    const { sign, rate, pivot } = heave;
-    const ox = -sign * tip.x * rate, oz = -sign * tip.z * rate;
+    const h = this.heave;
+    this.idle3 = 0;
+    h.time += dt;
+    const half = h.angle / 2;
+    if (h.turned < half) {
+      // Up: straining from a standstill and hanging at the top when heavy,
+      // carrying straight over when it has momentum.
+      const p = Math.min(1, h.time / h.rise);
+      h.rate = Math.max(0.9, (half / h.rise) * ((1 - h.momentum) * 6 * p * (1 - p) + h.momentum));
+    } else {
+      h.rate += TUNE.drop * dt; // down: gravity has it
+    }
+    h.turned += h.rate * dt;
+
+    const face = this.faceDown(u, n);
+    const landed = h.turned > half && face.index !== h.face && (face.square > 0.975 || h.turned >= h.angle * 1.2);
+    if (landed || h.time > 1.6) {
+      if (landed) {
+        env.emit('slap', { strength: 0.4 + 0.6 * h.momentum });
+        this.roll3 = Math.min(1, h.momentum + 0.5);
+        this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        this.rolled = { x: 0, y: 0, z: 0 };
+      } else {
+        this.roll3 = 0; // wedged against something
+      }
+      this.heave = null;
+      return;
+    }
+
+    // Turn about the edge that is on the ground.
+    const { axis, pivot } = h;
+    const w = { x: axis.x * h.rate, y: axis.y * h.rate, z: axis.z * h.rate };
     const com = this.body.worldCom();
-    const rx = com.x - pivot.x, ry = com.y - pivot.y, rz = com.z - pivot.z;
-    this.body.setAngvel({ x: ox, y: w.y, z: oz }, true);
-    this.rolled = { x: -oz * ry, y: oz * rx - ox * rz, z: ox * ry };
+    const r = { x: com.x - pivot.x, y: com.y - pivot.y, z: com.z - pivot.z };
+    this.body.setAngvel(w, true);
+    this.rolled = { x: w.y * r.z - w.z * r.y, y: w.z * r.x - w.x * r.z, z: w.x * r.y - w.y * r.x };
+  }
+
+  /** Work out the leading edge of the face underneath, and how to turn about it. */
+  startHeave(face, tip) {
+    const { baseR, baseH, topR, height } = this.profile;
+    const q = this.body.rotation(), at = this.body.translation(), com = this.body.worldCom();
+    const sign = this.rollSign;
+    const ahead = { x: sign * tip.z, z: -sign * tip.x };
+    // The face lies between two corners; take the edge further the way we are going.
+    const edges = [face.index, (face.index + 1) % 3].map((corner) => {
+      const a = (corner / 3) * Math.PI * 2;
+      const foot = rotate(q, Math.cos(a) * baseR, baseH, Math.sin(a) * baseR);
+      const head = rotate(q, Math.cos(a) * topR, height, Math.sin(a) * topR);
+      return { foot, head, lead: (foot.x + head.x) * ahead.x + (foot.z + head.z) * ahead.z };
+    });
+    const { foot, head } = edges[0].lead > edges[1].lead ? edges[0] : edges[1];
+    const d = { x: head.x - foot.x, y: head.y - foot.y, z: head.z - foot.z };
+    const len = Math.hypot(d.x, d.y, d.z);
+    const axis = { x: d.x / len, y: d.y / len, z: d.z / len };
+    const pivot = { x: at.x + foot.x, y: at.y + foot.y, z: at.z + foot.z };
+    // Turn whichever way carries the weight forward over the edge.
+    const r = { x: com.x - pivot.x, y: com.y - pivot.y, z: com.z - pivot.z };
+    const vx = axis.y * r.z - axis.z * r.y, vz = axis.x * r.y - axis.y * r.x;
+    if (vx * ahead.x + vz * ahead.z < 0) { axis.x = -axis.x; axis.y = -axis.y; axis.z = -axis.z; }
+    // The angle between neighbouring faces of a tapering triangle, a little under 120 degrees.
+    const k = (baseR - topR) / 2 / (height - baseH);
+    const angle = Math.acos((-0.5 + k * k) / (1 + k * k));
+    const momentum = this.roll3;
+    const rise = TUNE.heaveSlow + (TUNE.heaveQuick - TUNE.heaveSlow) * momentum;
+    return { face: face.index, axis, pivot, angle, momentum, rise, turned: 0, time: 0, rate: 0 };
   }
 
   /** Down on its side: snap back upright with an undignified little leap. */

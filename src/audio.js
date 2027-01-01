@@ -182,6 +182,7 @@ export class Audio {
       case 'hop': this.burst(500, { to: 1800, len: 0.16, gain: 0.12 }); this.tone(180 + s * 80, { to: 340, len: 0.1, gain: 0.12, type: 'triangle' }); break;
       case 'perfect': [0, 4, 7].forEach((n, i) => this.tone(midi(76 + n), { len: 0.25, gain: 0.13, at: i * 0.05 })); break;
       case 'flop': this.burst(400, { len: 0.18, gain: 0.2 }); break;
+      case 'slap': this.tone(110, { to: 55, len: 0.12, gain: 0.2 + s * 0.25 }); this.burst(600, { len: 0.06, gain: 0.1 + s * 0.15 }); break;
       case 'bonk': this.tone(320, { to: 150, len: 0.18, gain: 0.4, type: 'triangle', echo: true }); break;
       case 'ding':
         this.tone(610, { to: 560, len: 0.14, gain: 0.35, type: 'triangle', echo: true });
