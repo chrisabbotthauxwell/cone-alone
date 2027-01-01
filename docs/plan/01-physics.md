@@ -40,3 +40,11 @@ Status: **done**, merged in PR 1.
   where the page allows it; losing the lock (Esc) pauses.
 - The tip keeps the roll's momentum into the drag: a damped pendulum swings it
   about 20 degrees past straight and back before settling (`swingDamping`).
+
+## Falling off things (PR 13)
+- With nothing under the centre of mass, the cone is left to gravity: no walking,
+  rolling or balance, and grip so it pivots on the edge. Further over falls faster.
+- Once it has gone over it does not right itself until it lands, so walking off a
+  block lands on its side. Kerbs are fine, and a hop still lands on its foot.
+- Early on (under about 18 degrees), pushing back towards the ground saves it.
+- A flopped cone tumbles the same way; if it lands on its foot it is standing.

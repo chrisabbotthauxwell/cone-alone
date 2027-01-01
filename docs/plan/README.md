@@ -9,8 +9,11 @@ Source brief: "Cone Alone: One-Page Game Pitch"
 | 2. Districts and mechanics | [02-districts.md](02-districts.md) | Merged (PR 2) |
 | 3. Art, audio and polish | [03-art-audio-polish.md](03-art-audio-polish.md) | Merged (PRs 4 and 5) |
 | Playtest changes: handling, view, rolling, dragging, mouse look | [01](01-physics.md), [03](03-art-audio-polish.md) | Merged (PRs 7 to 11) |
+| Playtest change: toppling off edges | [01](01-physics.md) | Merged (PR 13) |
 
 ## Parked (2027-01-01)
+
+Reopened once for edge toppling, then parked again.
 
 The owner played it, asked for the changes above, and is leaving it here.
 What has not been checked, and what could come next, is at the end of

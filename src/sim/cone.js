@@ -2,6 +2,8 @@
 // steered by "weight shifting" rather than by moving it directly like a character.
 import RAPIER from '@dimforge/rapier3d-compat';
 
+const EDGE_COMMIT = 0.06; // seconds hanging over an edge before the topple is past saving
+
 export const CONE = { height: 0.92, baseR: 0.32, baseH: 0.08, botR: 0.22, topR: 0.055 };
 export const GRAVITY = -18;
 
@@ -99,6 +101,10 @@ export class Cone {
     this.dragging = false;
     this.haul = 0;
     this.swing = 0; // how fast the point is swinging round, radians a second
+    this.touching = false;
+    this.teetering = false; // hanging over an edge
+    this.edgeTime = 0;
+    this.toppling = false;  // went over an edge, and will not right itself until it lands
   }
 
   /** Walking speed for the current momentum. */
@@ -124,11 +130,42 @@ export class Cone {
     this.charge = 0;
     this.momentum = 0;
     this.dragging = false;
+    this.toppling = false;
+    this.edgeTime = 0;
     this.prevVel = { x: vx, y: vy, z: vz };
+  }
+
+  /** What is straight below a point, within `reach`, ignoring the cone itself. */
+  below(x, y, z, reach) {
+    return this.world.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), reach, true,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, this.body);
+  }
+
+  /**
+   * Is the cone hanging over an edge: still touching something, with nothing under
+   * its weight? A small push back towards solid ground can save it early on.
+   */
+  overEdge(u, dir, mag) {
+    if (!this.touching) return false;
+    const c = this.body.worldCom();
+    // How far the surface should be below the weight at this tilt, plus a little.
+    const reach = 0.09 * u.y + CONE.baseR * Math.sqrt(Math.max(0, 1 - u.y * u.y)) + 0.1;
+    if (this.below(c.x, c.y, c.z, reach)) return false;
+    if (mag > 0.05 && u.y > 0.95) {
+      let x = 0, z = 0; // which way the ground is
+      for (let i = 0; i < 8; i++) {
+        const dx = Math.cos((i * Math.PI) / 4), dz = Math.sin((i * Math.PI) / 4);
+        if (this.below(c.x + dx * CONE.baseR, c.y, c.z + dz * CONE.baseR, reach)) { x += dx; z += dz; }
+      }
+      const len = Math.hypot(x, z);
+      if (len > 0 && (dir.x * x + dir.z * z) / len > 0.5) return false;
+    }
+    return true;
   }
 
   findGround() {
     let best = null;
+    this.touching = false;
     for (const c of this.colliders) {
       this.world.contactPairsWith(c, (other) => {
         if (other.isSensor()) return;
@@ -139,6 +176,7 @@ export class Cone {
           const n = m.normal();
           const s = flipped ? 1 : -1; // make it point from the surface into the cone
           const ny = n.y * s;
+          if (ny > 0.1) this.touching = true;
           if (ny > 0.6 && (!best || ny > best.normal.y)) {
             best = { normal: { x: n.x * s, y: ny, z: n.z * s }, handle: other.handle };
           }
@@ -174,6 +212,22 @@ export class Cone {
     mag = Math.min(mag, 1);
     if (mag > 0.05) this.heading = dir;
 
+    // Over an edge, gravity is left to tip it: no walking, no rolling, no balance.
+    // A base clipping a corner on the way up a hop is not resting on it.
+    const teeter = !env.ride && v.y < 0.5 && this.overEdge(u, dir, mag);
+    this.teetering = teeter;
+    this.edgeTime = teeter ? this.edgeTime + dt : 0;
+    if (teeter) {
+      this.dragging = false;
+      this.swing = 0;
+      // A graze on a lip is forgiven; after that there is no catching itself until it lands.
+      if (this.edgeTime > EDGE_COMMIT) this.toppling = true;
+    } else if (this.grounded) {
+      this.toppling = false;
+      // Fell and landed on its foot: it is standing, however it got there.
+      if (this.flopped && u.y > 0.9 && this.stagger <= 0) this.flopped = false;
+    }
+
     this.stagger = Math.max(0, this.stagger - dt);
     this.righting = Math.max(0, this.righting - dt);
     this.sinceLand += dt;
@@ -196,7 +250,8 @@ export class Cone {
     const sloped = !!ground && ground.normal.y < 0.995;
     const lying = Math.abs(u.y) < 0.6 && !upright;
     const rolling = !upright && !!ground && (lying || sloped || mag > 0.05);
-    for (const c of this.colliders) c.setFriction(upright ? 0.02 : rolling ? 0.08 : 0.7);
+    // Grip on the edge makes it pivot there instead of sliding off flat.
+    for (const c of this.colliders) c.setFriction(teeter ? 0.7 : upright ? 0.02 : rolling ? 0.08 : 0.7);
 
     let vx = v.x, vy = v.y, vz = v.z;
     const jumpPressed = input.jump && !this.jumpWas;
@@ -216,6 +271,8 @@ export class Cone {
       env.ride.drive(dt, dir, mag, this, surf);
       vx = env.ride.vel.x; vz = env.ride.vel.z;
       this.momentum = 0;
+    } else if (teeter && this.airTime < 0.25) {
+      // Falling: nothing to do but keep whatever speed it had.
     } else if (this.grounded && upright) {
       // How well the input agrees with the way we are already going: 1 ahead, -1 backwards.
       const rx = vx - surf.vel.x, rz = vz - surf.vel.z, going = Math.hypot(rx, rz);
@@ -234,10 +291,10 @@ export class Cone {
       } else if (surf.vel.y !== 0) {
         vy = surf.vel.y;
       }
-    } else if (this.grounded && lying) {
+    } else if (this.grounded && lying && !teeter) {
       this.roll(dt, dir, mag, u, ground.normal, surf, { vx, vz });
       ({ x: vx, z: vz } = this.rolled);
-    } else if (this.grounded) {
+    } else if (this.grounded && !teeter) {
       // Toppling or staggered: it can be nudged, and gravity has opinions about slopes.
       if (mag > 0.05) approach(dir.x * 3.2, dir.z * 3.2, 9 * surf.traction);
       const n = ground.normal;
@@ -280,7 +337,8 @@ export class Cone {
     }
     if (this.charging) {
       if (input.jump) this.charge = Math.min(1, this.charge + dt / TUNE.chargeTime);
-      if (this.airTime >= TUNE.edgeGrace) release = true; // spring rather than lose the coil
+      // Spring rather than lose the coil: after a moment in the air, or as it starts to go over.
+      if (this.airTime >= TUNE.edgeGrace || (this.toppling && u.y < 0.75)) release = true;
       if (release) {
         this.charging = false;
         if (upright && (canHop || this.grounded)) {
@@ -297,6 +355,7 @@ export class Cone {
           }
           this.coyote = 0;
           this.grounded = false;
+          this.toppling = false;
           env.emit(perfect ? 'perfect' : 'hop', { strength: this.charge });
           env.onHop?.();
         }
@@ -321,7 +380,7 @@ export class Cone {
       this.grounded = false;
       this.coyote = 0;
       env.emit('flop', {});
-    } else if (upright || this.righting > 0) {
+    } else if ((upright && !teeter && !this.toppling) || this.righting > 0) {
       // Balance: the heavy base always wants to be underneath.
       const ax = u.y * UP.z - u.z * UP.y; // cross(u, UP)
       const az = u.x * UP.y - u.y * UP.x;
@@ -338,7 +397,7 @@ export class Cone {
     this.prevVel = { x: vx, y: vy, z: vz };
 
     const slow = Math.hypot(vx - surf.vel.x, vz - surf.vel.z) < 0.25;
-    this.stillTime = this.grounded && upright && slow && mag < 0.05 && !env.ride ? this.stillTime + dt : 0;
+    this.stillTime = this.grounded && upright && !teeter && slow && mag < 0.05 && !env.ride ? this.stillTime + dt : 0;
   }
 
   /**
@@ -434,6 +493,7 @@ export class Cone {
     this.righting = 0.65;
     this.stagger = 0;
     this.flopped = false;
+    this.toppling = false;
     this.flipped = true;
     this.grounded = false;
     this.coyote = 0;

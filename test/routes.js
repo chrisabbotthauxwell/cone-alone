@@ -77,8 +77,8 @@ export const routes = {
     ['climb the second deck', (b) => b.walk(0.9, -24.8, { tol: 0.25 }) && b.hop(3.2, -25.8, { charge: 1, run: false }) && b.p.y > 2],
     ['climb the third deck', (b) => b.walk(3.1, -26.3, { tol: 0.25 }) && b.hop(0, -27.8, { charge: 1, run: false }) && b.p.y > 3.1],
     ['step onto the roof', (b) => b.walk(0, -28.5, { tol: 0.25 }) && b.hop(0, -31.8, { charge: 0.5, run: false }) && b.p.y > 3.1],
-    ['ride the updraft', (b) => b.walk(0, -35.4, { tol: 0.3 }) && b.hop(0, -38, { charge: 0.6 }) && b.until(() => b.p.y > 7.4, () => b.toward(0, -38.3), 5)
-      && b.until(() => b.p.z < -41 && b.sim.cone.grounded, () => b.toward(0, -42.5), 6)],
+    // One hop into the vent, then keep steering forward: walking back off the roof tips it over.
+    ['ride the updraft', (b) => b.walk(0, -35.4, { tol: 0.3 }) && b.hop(0, -42.5, { charge: 0.6 }) && b.p.y > 6],
     ['hop to the crane deck', (b) => b.walk(0, -46.4, { tol: 0.25 }) && b.hop(0, -50.6, { charge: 0.9, run: false }) && b.p.y > 6],
     ['and off to the overpass', (b) => b.walk(0, -52.1, { tol: 0.25 }) && b.hop(0, -56.5, { charge: 0.9, run: false }) && b.p.y > 6 && b.walk(0, -59, { tol: 0.6 })],
   ],
