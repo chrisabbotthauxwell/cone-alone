@@ -1,10 +1,10 @@
 // The hero: a rigid body with a heavy octagonal base and a light hollow shell,
 // steered by "weight shifting" rather than by moving it directly like a character.
 import RAPIER from '@dimforge/rapier3d-compat';
+import { PROFILES } from './profiles.js';
 
 const EDGE_COMMIT = 0.06; // seconds hanging over an edge before the topple is past saving
 
-export const CONE = { height: 0.92, baseR: 0.32, baseH: 0.08, botR: 0.22, topR: 0.055 };
 export const GRAVITY = -18;
 
 // Mutable on purpose: the in-game tuning panel edits these live.
@@ -46,8 +46,9 @@ export function upOf(q) {
 }
 
 export class Cone {
-  constructor(world, spawn) {
+  constructor(world, spawn, profile = PROFILES.classic) {
     this.world = world;
+    this.profile = profile;
     this.body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(spawn[0], spawn[1] + 0.02, spawn[2])
@@ -66,9 +67,10 @@ export class Cone {
     // The base edge is rounded so it rides over the seams between floor slabs.
     const e = 0.035;
     const hull = (pts) => RAPIER.ColliderDesc.convexHull(new Float32Array(pts));
+    const { baseR, baseH, botR, topR, height } = profile;
     this.colliders = [
-      make(RAPIER.ColliderDesc.roundConvexHull(new Float32Array([...ring(CONE.baseR - e, e), ...ring(CONE.baseR - e, CONE.baseH)]), e), 60),
-      make(hull([...ring(CONE.botR, CONE.baseH), ...ring(CONE.topR, CONE.height)]), 6),
+      make(RAPIER.ColliderDesc.roundConvexHull(new Float32Array([...ring(baseR - e, e), ...ring(baseR - e, baseH)]), e), 60),
+      make(hull([...ring(botR, baseH), ...ring(topR, height)]), 6),
     ];
     this.reset(spawn);
   }
@@ -115,8 +117,8 @@ export class Cone {
   get rot() { return this.body.rotation(); }
   /** Midpoint of the cone's axis: stable under rotation, used for all zone checks. */
   get center() {
-    const p = this.pos, u = upOf(this.rot);
-    return { x: p.x + u.x * 0.35, y: p.y + u.y * 0.35, z: p.z + u.z * 0.35 };
+    const p = this.pos, u = upOf(this.rot), h = 0.35 * this.profile.size;
+    return { x: p.x + u.x * h, y: p.y + u.y * h, z: p.z + u.z * h };
   }
   get upright() { return this.upY > 0.75; }
   get still() { return this.stillTime > 0.45; }
@@ -149,13 +151,14 @@ export class Cone {
     if (!this.touching) return false;
     const c = this.body.worldCom();
     // How far the surface should be below the weight at this tilt, plus a little.
-    const reach = 0.09 * u.y + CONE.baseR * Math.sqrt(Math.max(0, 1 - u.y * u.y)) + 0.1;
+    const { baseR, size } = this.profile;
+    const reach = 0.09 * size * u.y + baseR * Math.sqrt(Math.max(0, 1 - u.y * u.y)) + 0.1;
     if (this.below(c.x, c.y, c.z, reach)) return false;
     if (mag > 0.05 && u.y > 0.95) {
       let x = 0, z = 0; // which way the ground is
       for (let i = 0; i < 8; i++) {
         const dx = Math.cos((i * Math.PI) / 4), dz = Math.sin((i * Math.PI) / 4);
-        if (this.below(c.x + dx * CONE.baseR, c.y, c.z + dz * CONE.baseR, reach)) { x += dx; z += dz; }
+        if (this.below(c.x + dx * baseR, c.y, c.z + dz * baseR, reach)) { x += dx; z += dz; }
       }
       const len = Math.hypot(x, z);
       if (len > 0 && (dir.x * x + dir.z * z) / len > 0.5) return false;
@@ -408,6 +411,8 @@ export class Cone {
    * rolls back and settles.
    */
   roll(dt, dir, mag, u, n, surf, { vx, vz }) {
+    const girth = 0.3 * this.profile.size; // radius it spins on
+    const circle = TUNE.rollRadius * this.profile.size;
     const flat = Math.hypot(u.x, u.z);
     const tip = { x: u.x / flat, z: u.z / flat };
     const t = { x: tip.z, z: -tip.x }; // the way it rolls, square to its length
@@ -434,8 +439,8 @@ export class Cone {
       this.swing += (stiffness * stiffness * turn - damping * this.swing) * dt;
       yaw = this.swing;
       // Swinging is still rolling, so the cone travels along its arc as it does.
-      const arc = -this.swing * TUNE.rollRadius;
-      spin = -arc / 0.3;
+      const arc = -this.swing * circle;
+      spin = -arc / girth;
       let speed = 0;
       if (pushing) {
         this.haul += dt * 7;
@@ -469,8 +474,8 @@ export class Cone {
       lz = lz * grip + (gz - t.z * down) * 0.6 * dt;
       rx = t.x * s + lx;
       rz = t.z * s + lz;
-      yaw = -s / TUNE.rollRadius;
-      spin = -s / 0.3;
+      yaw = -s / circle;
+      spin = -s / girth;
       this.swing = clamp(yaw, -2.2, 2.2); // carried into the drag
     }
 

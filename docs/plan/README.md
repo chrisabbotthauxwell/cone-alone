@@ -11,7 +11,7 @@ Source brief: "Cone Alone: One-Page Game Pitch"
 | Playtest changes: handling, view, rolling, dragging, mouse look | [01](01-physics.md), [03](03-art-audio-polish.md) | Merged (PRs 7 to 11) |
 | Playtest change: toppling off edges | [01](01-physics.md) | Merged (PR 13) |
 | 4. Hosting on Azure | [04-azure-hosting.md](04-azure-hosting.md) | Planned |
-| 5. Cone types and cone select | [05-cone-types.md](05-cone-types.md) | Planned |
+| 5. Cone types and cone select | [05-cone-types.md](05-cone-types.md) | In progress |
 
 ## Parked (2027-01-01)
 

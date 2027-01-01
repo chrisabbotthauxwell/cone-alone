@@ -1,6 +1,6 @@
 # 5. Cone types and cone select
 
-Status: **planned**, not started.
+Status: **in progress**.
 
 ## Decisions (owner)
 - The small cone gets no shortcuts: it reaches nothing the classic cannot.
@@ -52,7 +52,7 @@ Status: **planned**, not started.
   cone must finish all five districts, which means some routes of its own.
 
 ## Order, one PR each
-1. Move the cone's shape and handling into a profile. No change in behaviour.
+1. Move the cone's shape and handling into a profile. No change in behaviour. **Done** (`src/sim/profiles.js`).
 2. Safety cone and select screen.
 3. Triangle roll spike, then a playtest.
 4. No-waiting cone, if the spike is good.
