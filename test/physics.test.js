@@ -111,6 +111,33 @@ test('the tip swings past the straight, rolls back, and settles', () => {
   assert.ok(past.slice(-60).every((a) => Math.abs(a) < 0.05), 'settled');
 });
 
+// A block 1.1m above the floor, its far edge at z = -2.
+const ledge = [{ p: [0, -0.5, 0], s: [6, 1, 4] }, { p: [0, -1.6, 0], s: [80, 1, 80] }];
+
+test('it topples once more than half is over an edge, faster the further over', () => {
+  const secondsToLean = (past) => {
+    const sim = makeSim({ spawn: [0, 0, -2 - past], solids: ledge });
+    let at = Infinity;
+    run(sim, 2, IDLE, (s, t) => { if (at === Infinity && s.cone.upY < 0.87) at = t; });
+    return at;
+  };
+  assert.equal(secondsToLean(-0.04), Infinity, 'mostly on: stays put');
+  const barely = secondsToLean(0.01), well = secondsToLean(0.08), far = secondsToLean(0.2);
+  assert.ok(barely < 1, `barely over still goes, ${barely}`);
+  assert.ok(barely > well && well > far, `${barely} ${well} ${far}`);
+});
+
+test('walking off a block topples it; stepping off a kerb does not', () => {
+  const walkOff = (solids) => {
+    const sim = makeSim({ spawn: [0, 0, -0.6], solids });
+    run(sim, 0.4);
+    run(sim, 2.5, { mx: 0, mz: -0.7 });
+    return sim.cone.upY;
+  };
+  assert.ok(walkOff(ledge) < 0.5, 'lands on its side');
+  assert.ok(walkOff([ledge[0], { p: [0, -0.8, 0], s: [80, 1, 80] }]) > 0.9, 'takes a 0.3m kerb');
+});
+
 test('with nothing pushing it, a flopped cone coasts along its curve', () => {
   const sim = makeSim();
   settle(sim);
