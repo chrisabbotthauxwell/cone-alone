@@ -6,6 +6,7 @@ import { View } from './render/view.js';
 import { buildIntro, INTRO_LENGTH } from './render/intro.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
+import { createTuner } from './tune.js';
 
 const $ = (sel) => document.querySelector(sel);
 const SAVE = 'cone-alone-v1';
@@ -147,7 +148,8 @@ function toggleMute() {
   $('#mute').textContent = audio.muted ? 'Sound: off' : 'Sound: on';
 }
 
-const input = new Input(canvas, { onPause: () => pause(mode === 'playing'), onMute: toggleMute });
+const tuner = createTuner($('#tune'));
+const input = new Input(canvas, { onPause: () => pause(mode === 'playing'), onMute: toggleMute, onTune: () => tuner.toggle() });
 
 $('#new').onclick = () => { audio.start(); Object.assign(save, { seconds: 0, tapes: {}, luck: false }); persist(); startIntro(); };
 $('#continue').onclick = () => { audio.start(); startLevel(save.unlocked); };
@@ -159,6 +161,7 @@ $('#restart').onclick = () => startLevel(index);
 $('#quit').onclick = title;
 $('#home').onclick = title;
 $('#mute').onclick = toggleMute;
+$('#tuning').onclick = () => { pause(false); tuner.toggle(true); };
 addEventListener('keydown', (e) => { if (mode === 'intro' && (e.code === 'Enter' || e.code === 'Escape')) startLevel(0); });
 addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
@@ -197,6 +200,7 @@ function frame(now) {
       sim.step(controls);
       save.seconds += STEP;
       acc -= STEP;
+      input.consume();
       for (const e of sim.drainEvents()) handle(e);
     }
     const cone = sim.cone, v = cone.vel;
@@ -209,6 +213,7 @@ function frame(now) {
     audio.motion(0, false, true);
     input.takeLook();
     input.read(0); // keeps the gamepad start button responsive
+    input.consume();
     if (mode === 'intro') {
       introT += dt;
       intro.update(introT);

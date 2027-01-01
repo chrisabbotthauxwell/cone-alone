@@ -5,11 +5,18 @@ import RAPIER from '@dimforge/rapier3d-compat';
 export const CONE = { height: 0.92, baseR: 0.32, baseH: 0.08, botR: 0.22, topR: 0.055 };
 export const GRAVITY = -18;
 
+// Mutable on purpose: the in-game tuning panel edits these live.
 export const TUNE = {
   walkMin: 1.9, walkMax: 4.4, momentumTime: 1.3,
   accel: 20, brake: 16, airAccel: 7,
-  hopMin: 4.9, hopMax: 7.8, chargeTime: 0.55,
-  coyote: 0.12, perfectWindow: 0.2,
+  turnBoost: 1.3,     // extra acceleration while changing direction
+  reverseBleed: 6,    // momentum lost per second while doubling back
+  hopMin: 4.9, hopMax: 7.8, chargeTime: 0.45,
+  coil: 0.4,          // walking speed given up at full coil, returned on release
+  coyote: 0.12,       // hop still allowed this long after leaving the ground
+  edgeGrace: 0.16,    // a coiled cone that runs off a ledge springs by itself after this
+  buffer: 0.15,       // hop pressed this long before landing still counts
+  perfectWindow: 0.2,
 };
 
 const UP = { x: 0, y: 1, z: 0 };
@@ -73,6 +80,7 @@ export class Cone {
     this.flopped = false;
     this.righting = 0;
     this.coyote = 0;
+    this.buffer = 0;
     this.airTime = 0;
     this.sinceLand = 9;
     this.stillTime = 0;
@@ -84,6 +92,9 @@ export class Cone {
     this.flopWas = false;
     this.heading = { x: 0, z: -1 };
   }
+
+  /** Walking speed for the current momentum. */
+  stride(mag = 1) { return (TUNE.walkMin + (TUNE.walkMax - TUNE.walkMin) * this.momentum) * mag; }
 
   get pos() { return this.body.translation(); }
   get vel() { return this.body.linvel(); }
@@ -196,10 +207,15 @@ export class Cone {
       vx = env.ride.vel.x; vz = env.ride.vel.z;
       this.momentum = 0;
     } else if (this.grounded && upright) {
-      if (mag > 0.05) this.momentum = Math.min(1, this.momentum + dt / TUNE.momentumTime);
-      else this.momentum = Math.max(0, this.momentum - dt * 2.5);
-      const speed = (TUNE.walkMin + (TUNE.walkMax - TUNE.walkMin) * this.momentum) * mag;
-      const rate = (mag > 0.05 ? TUNE.accel : TUNE.brake) * surf.traction;
+      // How well the input agrees with the way we are already going: 1 ahead, -1 backwards.
+      const rx = vx - surf.vel.x, rz = vz - surf.vel.z, going = Math.hypot(rx, rz);
+      const facing = mag > 0.05 && going > 0.5 ? (rx * dir.x + rz * dir.z) / going : 1;
+      if (mag <= 0.05) this.momentum = Math.max(0, this.momentum - dt * 2.5);
+      else if (facing < -0.2) this.momentum = Math.max(0, this.momentum - dt * TUNE.reverseBleed);
+      else this.momentum = Math.min(1, this.momentum + dt / TUNE.momentumTime);
+      const coiling = this.charging ? 1 - TUNE.coil * this.charge : 1;
+      const speed = this.stride(mag) * coiling;
+      const rate = (mag > 0.05 ? TUNE.accel * (facing < 0.5 ? TUNE.turnBoost : 1) : TUNE.brake) * surf.traction;
       approach(dir.x * speed, dir.z * speed, rate);
       // Follow slopes so ramps feel solid.
       const n = ground.normal;
@@ -230,10 +246,26 @@ export class Cone {
     }
 
     // Hop: hold to coil, release to snap off the ground.
-    const canHop = this.coyote > 0 && upright;
+    // A coiled cone keeps its hop for a moment after running off a ledge.
+    const canHop = upright && (this.coyote > 0 || (this.charging && this.airTime <= TUNE.edgeGrace + dt));
+    let release = jumpReleased;
     if (jumpPressed) {
       if (canHop) { this.charging = true; this.charge = 0; }
       else if (this.grounded || this.coyote > 0) this.flipUp(u, env);
+      else this.buffer = TUNE.buffer; // pressed just before touching down
+    }
+    if (this.buffer > 0) {
+      this.buffer -= dt;
+      if (this.grounded && !this.charging && !this.flipped) {
+        this.buffer = 0;
+        if (upright) {
+          this.charging = true;
+          this.charge = 0;
+          if (!input.jump) release = true;
+        } else {
+          this.flipUp(u, env);
+        }
+      }
     }
     if (this.flipped) { // flipUp set velocities itself
       this.flipped = false;
@@ -242,15 +274,21 @@ export class Cone {
     }
     if (this.charging) {
       if (input.jump) this.charge = Math.min(1, this.charge + dt / TUNE.chargeTime);
-      if (jumpReleased) {
+      if (this.airTime >= TUNE.edgeGrace) release = true; // spring rather than lose the coil
+      if (release) {
         this.charging = false;
-        if (canHop) {
+        if (upright && (canHop || this.grounded)) {
           const perfect = this.sinceLand < TUNE.perfectWindow + this.charge * TUNE.chargeTime;
           vy = TUNE.hopMin + (TUNE.hopMax - TUNE.hopMin) * this.charge;
           if (perfect) vy *= 1.1;
-          const boost = env.ride ? 0 : (0.5 + 1.3 * this.momentum) * mag;
-          vx += dir.x * boost;
-          vz += dir.z * boost;
+          if (!env.ride && mag > 0.05) {
+            // Give back the speed the coil took, then add the snap.
+            const full = this.stride(mag);
+            const along = (vx - surf.vel.x) * dir.x + (vz - surf.vel.z) * dir.z;
+            const add = clamp(full - along, 0, full * TUNE.coil * this.charge) + (0.5 + 1.3 * this.momentum) * mag;
+            vx += dir.x * add;
+            vz += dir.z * add;
+          }
           this.coyote = 0;
           this.grounded = false;
           env.emit(perfect ? 'perfect' : 'hop', { strength: this.charge });

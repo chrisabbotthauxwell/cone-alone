@@ -87,7 +87,7 @@ export const routes = {
     ['grab a second cone', (b) => b.walk(2.4, -3, { tol: 0.2 }) && b.sim.stacks === 1],
     ['push through the first gust', (b) => b.walk(0, -8) && b.walk(0, -15.2, { tol: 0.25 })],
     ['first gap', (b) => b.waitFor(() => !b.sim.level.winds[1].active) && b.hop(0, -20, { charge: 0.6 })],
-    ['onto the steel plate', (b) => b.walk(0, -22.2, { tol: 0.25 }) && b.waitFor(() => b.sim.level.winds[1].warning || b.sim.level.winds[1].active) && b.waitFor(() => !b.sim.level.winds[1].active && !b.sim.level.winds[1].warning) && b.hop(0, -27, { charge: 0.5 })],
+    ['onto the steel plate', (b) => b.walk(0, -22.2, { tol: 0.25 }) && b.waitFor(() => b.sim.level.winds[1].warning || b.sim.level.winds[1].active) && b.waitFor(() => !b.sim.level.winds[1].active && !b.sim.level.winds[1].warning) && b.hop(0, -27, { charge: 0.7 })],
     ['off the steel plate', (b) => b.walk(0, -28, { tol: 0.25 }) && b.hop(0, -32, { charge: 0.6 })],
     ['up to the slip road', (b) => b.walk(0, -40, { tol: 0.5 })],
     ['stop the lorries', (b) => b.walk(0, -41.8, { tol: 0.25 }) && b.stand() && b.waitFor(() => b.sim.halts.sliproad > 0, 2)

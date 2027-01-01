@@ -22,6 +22,18 @@
     <div id="charge"><i></i></div>
   </div>
 
+  <aside id="tune">
+    <h3>Tune the feel</h3>
+    <p>Changes apply as you play. Levels are tested at the default values.</p>
+    <div class="sliders"></div>
+    <div class="row">
+      <button class="copy">Copy my values</button>
+      <button class="reset">Reset</button>
+      <button class="close">Close (T)</button>
+    </div>
+    <textarea readonly hidden rows="3"></textarea>
+  </aside>
+
   <div id="touch">
     <div class="stick"><i></i></div>
     <div class="buttons">
@@ -40,7 +52,7 @@
       <button id="continue">Continue</button>
     </div>
     <div id="districts"></div>
-    <p class="keys"><b>WASD</b> wobble · <b>Space</b> hold to hop higher · <b>C</b> flop and roll · <b>E</b> ding · <b>R</b> reset · <b>drag</b> to look · gamepad works too</p>
+    <p class="keys"><b>WASD</b> wobble · <b>Space</b> hold to hop higher · <b>C</b> flop and roll · <b>E</b> ding · <b>R</b> reset · <b>T</b> tune the feel · <b>drag</b> to look · gamepad works too</p>
   </section>
 
   <section id="intro" class="screen">
@@ -53,6 +65,7 @@
     <div class="col">
       <button id="resume" class="primary">Resume</button>
       <button id="restart">Restart district</button>
+      <button id="tuning">Tune the feel (T)</button>
       <button id="mute">Sound: on</button>
       <button id="quit">Quit to title</button>
     </div>

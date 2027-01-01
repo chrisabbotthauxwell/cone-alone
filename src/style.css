@@ -50,3 +50,12 @@ body.touch #hud.on ~ #touch { display: flex; }
 body.touch #hint { bottom: 190px; }
 body.touch #status { bottom: 165px; }
 body.touch #charge { bottom: 150px; }
+
+#tune { display: none; position: fixed; top: 10px; right: 10px; bottom: 10px; width: min(290px, 86vw); overflow-y: auto; z-index: 5; background: rgba(20, 16, 28, 0.92); border: 2px solid rgba(255, 246, 230, 0.2); border-radius: 16px; padding: 14px; font-size: 0.82rem; }
+#tune.on { display: block; }
+#tune p { opacity: 0.75; margin: 4px 0 10px; }
+#tune label { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; margin-bottom: 7px; }
+#tune label b { color: var(--amber); font-variant-numeric: tabular-nums; }
+#tune input { grid-column: 1 / -1; width: 100%; accent-color: var(--amber); }
+#tune button { padding: 0.35em 0.8em; }
+#tune textarea { width: 100%; margin-top: 8px; font: 0.75rem monospace; }
