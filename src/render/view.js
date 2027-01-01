@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { makeTextures } from './textures.js';
 import * as M from './models.js';
+import { LOOK } from './look.js';
 
 export const SKIES = {
   golden: { top: 0x5d8fd0, horizon: 0xffb56b, sun: 0xffc27a, sunI: 2.6, hemi: 1.15, ground: 0x6a5138, fog: [30, 95], night: false, elev: 0.28 },
@@ -257,6 +258,9 @@ export class View {
     this.ringT = 9;
     this.phase = 0;
     this.land = 0;
+    this.sway = new THREE.Quaternion();
+    this.wobble = 0;
+    this.wobbleT = 0;
     this.yaw = 0;
     this.pitch = 0.4;
     const p = sim.cone.pos;
@@ -358,8 +362,9 @@ export class View {
       case 'thwump': this.land = 0.35; this.shake = Math.max(this.shake, e.strength * 0.12); P.spawn(p, { n: 14, color: 0xcfc4ae, speed: 2.4, up: 0.5, gravity: -1.5, life: 0.5 }); break;
       case 'perfect': P.spawn(p, { n: 16, color: 0xffd45a, speed: 2, up: 1.5, size: 0.06 }); break;
       case 'tumble': this.shake = 0.08; break;
+      case 'clatter': this.wobble = Math.max(this.wobble, e.strength); this.wobbleT = 0; break;
       case 'whack': this.shake = 0.28; P.spawn(p, { n: 20, color: 0xffffff, speed: 4, up: 2 }); break;
-      case 'bonk': this.shake = 0.12; P.spawn({ x: p.x, y: p.y + 0.8, z: p.z }, { n: 8, color: 0xffe070, speed: 2 }); break;
+      case 'bonk': this.wobble = 1; this.wobbleT = 0; this.shake = 0.12; P.spawn({ x: p.x, y: p.y + 0.8, z: p.z }, { n: 8, color: 0xffe070, speed: 2 }); break;
       case 'ding': this.ringT = 0; this.ring.position.set(e.x, e.y - 0.2, e.z); break;
       case 'splash': P.spawn({ x: p.x, y: p.y + 0.4, z: p.z }, { n: 40, color: 0xbfe8ff, speed: 2.4, up: 3.5, gravity: -10, size: 0.09 }); break;
       case 'pigeon': P.spawn(p, { n: 16, color: 0x9aa2b8, speed: 1.6, up: 1, gravity: -1.5, life: 1 }); break;
@@ -387,13 +392,17 @@ export class View {
     const w = this.waddle;
     const walking = cone.grounded && cone.upright && !sim.ride;
     this.phase += dt * (6 + speed * 1.6);
-    const sway = walking && speed > 0.4 ? Math.sin(this.phase) * 0.12 * Math.min(1, speed / 3) : 0;
+    const sway = walking && speed > 0.4 ? Math.sin(this.phase) * LOOK.waddle * Math.min(1, speed / 3) : 0;
     const lean = walking ? Math.min(0.16, speed * 0.035) : 0;
     const h = cone.heading;
     // Rock side to side about the direction of travel, leaning into it.
     const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(h.x, 0, h.z), sway);
     const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(h.z, 0, -h.x), lean);
-    w.quaternion.slerp(roll.multiply(pitch), Math.min(1, dt * 16));
+    this.sway.slerp(roll.multiply(pitch), Math.min(1, dt * 16));
+    // Bumps set the shell rocking for a moment, like a real hollow cone.
+    this.wobble = Math.max(0, this.wobble - dt * 1.6);
+    const rock = Math.sin(this.wobbleT += dt * 22) * this.wobble * 0.3;
+    w.quaternion.setFromAxisAngle(new THREE.Vector3(h.z, 0, -h.x), rock).multiply(this.sway);
     this.land = Math.max(0, this.land - dt * 1.8);
     const squash = cone.charge * 0.3 * (cone.charging ? 1 : 0) + Math.sin(this.land * 18) * this.land * 0.5;
     w.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
@@ -480,7 +489,7 @@ export class View {
     this.focus.z += (p.z - this.focus.z) * k;
     // Follow height more lazily so hops read as hops.
     this.focus.y += (p.y - this.focus.y) * Math.min(1, k * (p.y < this.focus.y || this.sim.cone.grounded ? 1 : 0.35));
-    const dist = 4.9;
+    const dist = LOOK.camera;
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const target = new THREE.Vector3(this.focus.x, this.focus.y + 0.7, this.focus.z);
     this.camera.position.set(

@@ -27,6 +27,7 @@ Or `npm run build` and open `dist/index.html`: the whole game is that one file.
 | Back to checkpoint | R | Y |
 | Look | drag the mouse | right stick |
 | Pause / mute | Esc / M | Start |
+| Tune the feel | T (or the pause menu) | |
 
 Touch screens get an on-screen stick and buttons.
 
@@ -34,6 +35,9 @@ Touch screens get an on-screen stick and buttons.
 
 - Five districts from golden hour to midnight, with a short intro and an ending.
 - Momentum wobble, charged and "perfect" hops, flop-and-roll, self-righting.
+- Forgiving hops: a press just before landing counts, and a coiled cone springs
+  off a ledge rather than losing the jump.
+- Live sliders (T) for speed, momentum, hop height, coil, waddle and camera.
 - Stand still to stop traffic; wear another cone as a disguise; ride a
   skateboard, a Roomba or a bus; glide with a trapped pigeon; ding at dogs.
 - Three strips of reflective tape to find in each district.

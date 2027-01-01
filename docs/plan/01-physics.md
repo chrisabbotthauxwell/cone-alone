@@ -15,3 +15,11 @@ Status: **done**, merged in PR 1.
 - Balance is a velocity-level correction. The waddle is drawn by the renderer,
   not simulated.
 - Solids marked `limbo: true` bonk an upright cone, so only a flopped one passes.
+
+## Handling pass (PR 7)
+- Hop buffer (0.15s) and ledge grace (0.16s); a coiled cone auto-springs off a ledge.
+- Coiling slows the walk by up to 40% and release returns the speed.
+- Doubling back bleeds momentum; changing direction accelerates 30% harder.
+- Full coil 0.55s -> 0.45s.
+- `TUNE` is mutable: `src/tune.js` edits it live. If the owner sends copied
+  values, make them the defaults and rerun `npm test`.

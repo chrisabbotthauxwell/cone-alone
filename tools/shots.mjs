@@ -50,6 +50,17 @@ if (!only.length) {
   await page.waitForTimeout(700);
   await page.keyboard.up('Space');
   await snap('0-hop', 250);
+
+  // The tuning panel opens, and a slider changes the live value.
+  await page.keyboard.press('t');
+  const speed = page.locator('#tune input').first();
+  await speed.fill('5.5');
+  const shown = await page.locator('#tune label b').first().textContent();
+  if (shown !== '5.5') errors.push(`tuning slider shows ${shown}`);
+  await snap('0-tune', 600);
+  await page.click('#tune .reset');
+  await page.keyboard.press('t');
+  if (await page.locator('#tune.on').count()) errors.push('tuning panel did not close');
 }
 
 for (const [i, spots] of SPOTS.entries()) {

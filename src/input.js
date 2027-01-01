@@ -1,8 +1,9 @@
 // Keyboard, mouse camera, gamepad and touch, merged into one snapshot per frame.
 
 export class Input {
-  constructor(surface, { onPause, onMute }) {
+  constructor(surface, { onPause, onMute, onTune }) {
     this.keys = new Set();
+    this.tapped = new Set(); // keys pressed since the sim last ran, however briefly
     this.look = { x: 0, y: 0 };
     this.touch = { x: 0, y: 0, jump: false, flop: false, ding: false, reset: false };
     this.padWas = {};
@@ -13,7 +14,9 @@ export class Input {
       if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
       if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) onPause();
       if (!e.repeat && e.code === 'KeyM') onMute();
+      if (!e.repeat && e.code === 'KeyT') onTune();
       this.keys.add(e.code);
+      if (!e.repeat) this.tapped.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
@@ -58,7 +61,7 @@ export class Input {
 
   /** @returns sim input, with movement rotated into world space by the camera yaw. */
   read(yaw) {
-    const k = (...codes) => codes.some((c) => this.keys.has(c));
+    const k = (...codes) => codes.some((c) => this.keys.has(c) || this.tapped.has(c));
     let x = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + this.touch.x;
     let y = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0) + this.touch.y;
     let jump = k('Space') || this.touch.jump;
@@ -89,6 +92,9 @@ export class Input {
     const s = Math.sin(yaw), c = Math.cos(yaw);
     return { mx: x * c - y * s, mz: -x * s - y * c, jump, flop, ding, reset };
   }
+
+  /** Call once the sim has seen the latest snapshot. */
+  consume() { this.tapped.clear(); }
 
   takeLook() {
     const l = this.look;
