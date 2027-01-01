@@ -46,7 +46,7 @@ export default {
     { p: [0, 0, -35], r: 3, text: 'Too far to jump. Waddle onto that pigeon to trap it, then HOLD space in the air to glide.' },
   ],
   decor: [
-    land(-75, -36, 30, -110, 0, 0x2f5236, 3), land(36, 75, 30, -110, 0, 0x2f5236, 3), land(-36, 36, -77, -110, 0, 0x2f5236, 3),
+    land(-75, -36, 30, -175, 0, 0x2f5236, 3), land(36, 75, 30, -175, 0, 0x2f5236, 3), land(-36, 36, -77, -175, 0, 0x2f5236, 3),
     ...[-38, 38].flatMap((x) => [0, -11, -23, -34, -47, -58, -70].map((z, i) => ({ kind: 'tree', p: [x + (i % 3), 0, z] }))),
     ...[-24, -12, 0, 12, 24].map((x, i) => ({ kind: 'tree', p: [x, 0, -80 - (i % 2) * 4] })),
     { kind: 'tree', p: [-7, 0, -3] }, { kind: 'tree', p: [7, 0, 1] }, { kind: 'tree', p: [7, 0, -23] },

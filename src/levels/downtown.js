@@ -57,7 +57,7 @@ export default {
     { p: [0, 3.3, -34], r: 3, text: 'A rooftop vent. Hop into the updraft and drift forward at the top.' },
   ],
   decor: [
-    land(-70, 70, 30, -120, -0.08, 0x23253a),
+    land(-90, 90, 30, -175, -0.08, 0x23253a),
     { kind: 'tower', p: [-18, 0, -2], h: 18 }, { kind: 'tower', p: [18, 0, 0], h: 24 },
     { kind: 'tower', p: [-19, 0, -26], h: 28 }, { kind: 'tower', p: [19, 0, -30], h: 16 },
     { kind: 'tower', p: [-16, 0, -48], h: 22 }, { kind: 'tower', p: [17, 0, -55], h: 30 },

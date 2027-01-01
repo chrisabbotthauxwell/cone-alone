@@ -127,6 +127,7 @@ function complete() {
 
 function ending() {
   mode = 'ending';
+  view.lookAhead = 0; // keep the cone above the closing text
   const tapes = Object.values(save.tapes).reduce((a, b) => a + b, 0);
   const onTime = save.seconds <= 360 * SHIFT_SECONDS_PER_MINUTE;
   $('#ending h2').textContent = onTime ? 'Back where you belong.' : 'They waited for you.';

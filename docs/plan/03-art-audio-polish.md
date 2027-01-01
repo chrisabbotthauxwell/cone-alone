@@ -31,6 +31,13 @@ Status: **done**, merged in PR 4, hardened in PR 5.
 - Tapes the bots do not pass over were placed by geometry, not collected in a test.
 - Frame rate on a real GPU.
 
+## Brighter and more open (PR 8)
+- [x] Camera further back (6.2), flatter (pitch 0.35), aimed 1.6m past the cone
+- [x] Brighter lights and road textures, fog pushed out, less night bloom
+- [x] `View.horizon`: a far skyline, and a blinking amber light over districts 1-4
+- [x] Garage door, garden wall and mall walls lowered; scenery floors extended
+- A full perfect hop rises about 2.04m, so walls that must block stay above 2.1m.
+
 ## Next, if wanted
 - A human playtest for feel and difficulty, then tune `TUNE` in `src/sim/cone.js`.
 
