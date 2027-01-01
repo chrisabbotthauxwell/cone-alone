@@ -1,6 +1,6 @@
 # 3. Art, audio and polish
 
-Status: **done**, merged in PR 4.
+Status: **done**, merged in PR 4, hardened in PR 5.
 
 ## Renderer (`src/render/`)
 - [x] Procedural weathered textures (asphalt, brick, tiles, worn reflective tape)
@@ -33,3 +33,8 @@ Status: **done**, merged in PR 4.
 
 ## Next, if wanted
 - A human playtest for feel and difficulty, then tune `TUNE` in `src/sim/cone.js`.
+
+## Hosted copy
+Private artifact: https://claude.ai/artifact/2gSVtjoKNGtpfTDjUpKTKq
+(republish `dist/index.html` after `npm run build`). Not yet opened in the
+artifact frame, so WebAssembly there is unconfirmed.
