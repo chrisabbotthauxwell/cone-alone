@@ -107,10 +107,11 @@ export class Cone {
     this.teetering = false; // hanging over an edge
     this.edgeTime = 0;
     this.toppling = false;  // went over an edge, and will not right itself until it lands
+    this.launched = false;  // off the ground with its speed already settled
   }
 
   /** Walking speed for the current momentum. */
-  stride(mag = 1) { return (TUNE.walkMin + (TUNE.walkMax - TUNE.walkMin) * this.momentum) * mag; }
+  stride(mag = 1) { return (TUNE.walkMin + (TUNE.walkMax - TUNE.walkMin) * this.momentum) * mag * this.profile.speed; }
 
   get pos() { return this.body.translation(); }
   get vel() { return this.body.linvel(); }
@@ -125,6 +126,8 @@ export class Cone {
 
   /** Throw the cone: used by vehicles, mowers and other rude things. */
   knock(vx, vy, vz, spin = 9, stagger = 1.1) {
+    vx *= this.profile.knock;
+    vz *= this.profile.knock;
     this.body.setLinvel({ x: vx, y: vy, z: vz }, true);
     this.body.setAngvel({ x: vz * 0.4 * spin / 4, y: spin * 0.3, z: -vx * 0.4 * spin / 4 }, true);
     this.stagger = stagger;
@@ -134,6 +137,7 @@ export class Cone {
     this.dragging = false;
     this.toppling = false;
     this.edgeTime = 0;
+    this.launched = true;
     this.prevVel = { x: vx, y: vy, z: vz };
   }
 
@@ -263,6 +267,18 @@ export class Cone {
     this.jumpWas = !!input.jump;
     this.flopWas = !!input.flop;
 
+    // A quick cone is only quick on the ground: in the air it goes no faster than
+    // the classic, so it cannot reach anywhere the classic cannot.
+    const groundSpeedOff = () => {
+      vx = surf.vel.x + (vx - surf.vel.x) / this.profile.speed;
+      vz = surf.vel.z + (vz - surf.vel.z) / this.profile.speed;
+    };
+    if (this.grounded && !teeter) this.launched = false;
+    else if (!this.launched && !env.ride && this.stagger <= 0 && (teeter || this.airTime >= 0.05)) {
+      groundSpeedOff();
+      this.launched = true;
+    }
+
     const approach = (tx, tz, rate) => {
       const ex = tx - (vx - surf.vel.x), ez = tz - (vz - surf.vel.z);
       const d = Math.hypot(ex, ez);
@@ -348,9 +364,11 @@ export class Cone {
           const perfect = this.sinceLand < TUNE.perfectWindow + this.charge * TUNE.chargeTime;
           vy = TUNE.hopMin + (TUNE.hopMax - TUNE.hopMin) * this.charge;
           if (perfect) vy *= 1.1;
+          if (!env.ride) groundSpeedOff();
+          this.launched = true;
           if (!env.ride && mag > 0.05) {
             // Give back the speed the coil took, then add the snap.
-            const full = this.stride(mag);
+            const full = this.stride(mag) / this.profile.speed;
             const along = (vx - surf.vel.x) * dir.x + (vz - surf.vel.z) * dir.z;
             const add = clamp(full - along, 0, full * TUNE.coil * this.charge) + (0.5 + 1.3 * this.momentum) * mag;
             vx += dir.x * add;
@@ -379,6 +397,8 @@ export class Cone {
       this.stagger = 0.35;
       // Enough spin to turn ~105 degrees during the little leap, landing on its flank.
       b.setAngvel({ x: tip.z * 5.2, y: 0, z: -tip.x * 5.2 }, true);
+      groundSpeedOff();
+      this.launched = true;
       vx += h.x * 0.8; vz += h.z * 0.8; vy = 3.6;
       this.grounded = false;
       this.coyote = 0;
@@ -499,6 +519,7 @@ export class Cone {
     this.stagger = 0;
     this.flopped = false;
     this.toppling = false;
+    this.launched = true;
     this.flipped = true;
     this.grounded = false;
     this.coyote = 0;

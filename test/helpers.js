@@ -4,8 +4,8 @@ await initPhysics();
 
 export const floor = (extra = {}) => ({ p: [0, -0.5, 0], s: [80, 1, 80], ...extra });
 
-export function makeSim(level = {}) {
-  return new Sim({ spawn: [0, 0, 0], solids: [floor()], ...level });
+export function makeSim(level = {}, options) {
+  return new Sim({ spawn: [0, 0, 0], solids: [floor()], ...level }, options);
 }
 
 export const IDLE = { mx: 0, mz: 0 };

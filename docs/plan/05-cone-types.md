@@ -41,18 +41,23 @@ Status: **in progress**.
   tapes are shared between cones.
 - The intro, the hero and the pause screen use the chosen model.
 
-## What assumes one cone today
-- `CONE` dimensions, the colliders, `overEdge()` and `roll()` in `src/sim/cone.js`.
-- The low-beam check in `src/sim/sim.js` (0.9 m tall, 0.42 m reach, hard-coded).
-- `coneModel()` in `src/render/models.js`, also used for stacks and scenery.
-- Rider and stack heights in `src/render/view.js`.
-- `TUNE` is shared and edited live by the sliders. Give each cone multipliers on
-  top of it, so the sliders keep working.
-- The scripted routes are timed to the classic cone's speed and hop. Each new
-  cone must finish all five districts, which means some routes of its own.
+## How it is built
+- `src/sim/profiles.js` holds each cone's shape, look and multipliers. The
+  sliders still set the shared `TUNE` values underneath.
+- Speed: 1.15 on the ground. It is taken off again as the cone hops, flops or
+  goes over an edge, so the longest hop is the same as the classic's (5.35 m).
+- Knocks and wind: 1.35, sideways only, so nothing throws it higher.
+- `test/cones.test.js` holds the no-shortcut rules. `test/levels.test.js`
+  finishes all five districts with every cone; the safety cone needed no route
+  changes.
+- The triangle will also need its own `roll()` and colliders.
+
+## Not checked
+- Whether the safety cone feels good to play, and whether highway gusts are now
+  too harsh for it.
 
 ## Order, one PR each
 1. Move the cone's shape and handling into a profile. No change in behaviour. **Done** (`src/sim/profiles.js`).
-2. Safety cone and select screen.
+2. Safety cone and select screen. **Done.**
 3. Triangle roll spike, then a playtest.
 4. No-waiting cone, if the spike is good.

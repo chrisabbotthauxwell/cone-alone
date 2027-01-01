@@ -120,9 +120,9 @@ export function makeTextures() {
 }
 
 /** The hero's skin: sun-faded orange PVC with two worn reflective bands. */
-export function coneSkin() {
+export function coneSkin({ body, stripe }) {
   const paint = (stripesOnly) => canvas(512, 256, (g, w, h) => {
-    g.fillStyle = stripesOnly ? '#000' : '#f2651d';
+    g.fillStyle = stripesOnly ? '#000' : body;
     g.fillRect(0, 0, w, h);
     seed = 4242;
     if (!stripesOnly) {
@@ -130,7 +130,7 @@ export function coneSkin() {
       blotches(g, w, h, 14, 'rgba(255,190,120,0.25)', 30);
     }
     for (const [y, t] of [[62, 38], [132, 46]]) {
-      g.fillStyle = stripesOnly ? '#bdbdbd' : '#e9ecee';
+      g.fillStyle = stripesOnly ? '#bdbdbd' : stripe;
       g.fillRect(0, y, w, t);
       g.fillStyle = stripesOnly ? '#000' : '#a9a296';
       for (let i = 0; i < 260; i++) g.fillRect(rnd() * w, y + rnd() * t, 1 + rnd() * 5, 1 + rnd() * 2);

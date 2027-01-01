@@ -14,7 +14,8 @@ const CAPTIONS = [
   [6.8, 'Get back to your crew before the shift ends.'],
 ];
 
-export function buildIntro(view) {
+/** The stretch of road the intro and the cone select both stand on. */
+function street(view) {
   view.environment('golden');
   const scene = view.scene;
   const add = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); scene.add(o); return o; };
@@ -25,9 +26,35 @@ export function buildIntro(view) {
   for (let x = -38; x < 40; x += 4) add(M.B(2, 0.02, 0.18, 0xe8d68c, 0, 0, 0), x, 0.01, 1.5);
   for (const x of [-18, -9, 2, 11, 20]) scene.add(M.decor({ kind: 'tree', p: [x, 0, -9] }).object);
   scene.add(M.decor({ kind: 'house', p: [-6, 0, -14], color: 0xe8c9a0, ry: -Math.PI / 2 }).object);
+  return { scene, add };
+}
+
+/** The cones side by side, close up, for picking one. */
+export function buildSelect(view, ids) {
+  const { add } = street(view);
+  const cones = ids.map((id, i) => add(M.coneModel(id), (i - (ids.length - 1) / 2) * 1.25, 0, -3));
+  // Far enough up the road that the markings are behind the camera.
+  view.camera.position.set(0, 1.25, 0.9);
+  view.camera.lookAt(0, -0.05, -3);
+  view.sun.position.set(-14, 16, 12);
+  let chosen = null;
+  return {
+    highlight(id) { chosen = id; },
+    update(t) {
+      cones.forEach((cone, i) => {
+        const on = ids[i] === chosen;
+        cone.rotation.set(0, t * 0.6, on ? Math.sin(t * 7) * 0.1 : 0);
+        cone.position.y = on ? Math.abs(Math.sin(t * 3.5)) * 0.18 : 0;
+      });
+    },
+  };
+}
+
+export function buildIntro(view, coneId) {
+  const { scene, add } = street(view);
 
   const crew = [-4.6, -3.6, -2.6].map((x) => add(M.coneModel(), x, 0, -0.6));
-  const hero = add(M.coneModel(), -0.9, 0, -0.6);
+  const hero = add(M.coneModel(coneId), -0.9, 0, -0.6);
   const worker = add(M.person(3, { apron: false }), 0.9, 0, -2.6);
   worker.add(M.B(0.5, 0.45, 0.42, 0xe6ff3a, 0, 1.15, 0), M.B(0.4, 0.16, 0.4, 0xffd21a, 0, 1.83, 0));
 
