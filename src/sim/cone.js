@@ -1,0 +1,311 @@
+// The hero: a rigid body with a heavy octagonal base and a light hollow shell,
+// steered by "weight shifting" rather than by moving it directly like a character.
+import RAPIER from '@dimforge/rapier3d-compat';
+
+export const CONE = { height: 0.92, baseR: 0.32, baseH: 0.08, botR: 0.22, topR: 0.055 };
+export const GRAVITY = -18;
+
+export const TUNE = {
+  walkMin: 1.9, walkMax: 4.4, momentumTime: 1.3,
+  accel: 20, brake: 16, airAccel: 7,
+  hopMin: 4.9, hopMax: 7.8, chargeTime: 0.55,
+  coyote: 0.12, perfectWindow: 0.2,
+};
+
+const UP = { x: 0, y: 1, z: 0 };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function ring(r, y, n = 10) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    out.push(Math.cos(a) * r, y, Math.sin(a) * r);
+  }
+  return out;
+}
+
+export function upOf(q) {
+  return {
+    x: 2 * (q.x * q.y - q.w * q.z),
+    y: 1 - 2 * (q.x * q.x + q.z * q.z),
+    z: 2 * (q.y * q.z + q.w * q.x),
+  };
+}
+
+export class Cone {
+  constructor(world, spawn) {
+    this.world = world;
+    this.body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(spawn[0], spawn[1] + 0.02, spawn[2])
+        .setCcdEnabled(true)
+        .setCanSleep(false)
+        .setAngularDamping(0.4),
+    );
+    const make = (pts, density) => world.createCollider(
+      RAPIER.ColliderDesc.convexHull(new Float32Array(pts))
+        .setDensity(density)
+        .setRestitution(0.08)
+        .setFriction(0.8)
+        .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min),
+      this.body,
+    );
+    this.colliders = [
+      make([...ring(CONE.baseR, 0), ...ring(CONE.baseR, CONE.baseH)], 60),
+      make([...ring(CONE.botR, CONE.baseH), ...ring(CONE.topR, CONE.height)], 6),
+    ];
+    this.reset(spawn);
+  }
+
+  reset(p) {
+    const b = this.body;
+    b.setTranslation({ x: p[0], y: p[1] + 0.02, z: p[2] }, true);
+    b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.momentum = 0;
+    this.charge = 0;
+    this.charging = false;
+    this.stagger = 0;
+    this.flopped = false;
+    this.righting = 0;
+    this.coyote = 0;
+    this.airTime = 0;
+    this.sinceLand = 9;
+    this.stillTime = 0;
+    this.grounded = false;
+    this.ground = null;
+    this.upY = 1;
+    this.prevVel = { x: 0, y: 0, z: 0 };
+    this.jumpWas = false;
+    this.flopWas = false;
+    this.heading = { x: 0, z: -1 };
+  }
+
+  get pos() { return this.body.translation(); }
+  get vel() { return this.body.linvel(); }
+  get rot() { return this.body.rotation(); }
+  /** Midpoint of the cone's axis: stable under rotation, used for all zone checks. */
+  get center() {
+    const p = this.pos, u = upOf(this.rot);
+    return { x: p.x + u.x * 0.35, y: p.y + u.y * 0.35, z: p.z + u.z * 0.35 };
+  }
+  get upright() { return this.upY > 0.75; }
+  get still() { return this.stillTime > 0.45; }
+
+  /** Throw the cone: used by vehicles, mowers and other rude things. */
+  knock(vx, vy, vz, spin = 9, stagger = 1.1) {
+    this.body.setLinvel({ x: vx, y: vy, z: vz }, true);
+    this.body.setAngvel({ x: vz * 0.4 * spin / 4, y: spin * 0.3, z: -vx * 0.4 * spin / 4 }, true);
+    this.stagger = stagger;
+    this.charging = false;
+    this.charge = 0;
+    this.momentum = 0;
+    this.prevVel = { x: vx, y: vy, z: vz };
+  }
+
+  findGround() {
+    let best = null;
+    for (const c of this.colliders) {
+      this.world.contactPairsWith(c, (other) => {
+        if (other.isSensor()) return;
+        this.world.contactPair(c, other, (m, flipped) => {
+          let touching = false;
+          for (let i = 0; i < m.numContacts(); i++) if (m.contactDist(i) < 0.04) touching = true;
+          if (!touching) return;
+          const n = m.normal();
+          const s = flipped ? 1 : -1; // make it point from the surface into the cone
+          const ny = n.y * s;
+          if (ny > 0.6 && (!best || ny > best.normal.y)) {
+            best = { normal: { x: n.x * s, y: ny, z: n.z * s }, handle: other.handle };
+          }
+        });
+      });
+    }
+    return best;
+  }
+
+  /**
+   * @param input  {mx, mz, jump, flop} with mx/mz already in world space
+   * @param env    {surface(handle) -> {vel, traction}, emit(type, data), ride}
+   */
+  update(dt, input, env) {
+    const b = this.body;
+    const v = b.linvel();
+    const w = b.angvel();
+    const u = upOf(b.rotation());
+    this.upY = u.y;
+
+    // Impact detection: a sudden velocity change we did not ask for.
+    const dv = Math.hypot(v.x - this.prevVel.x, v.y - this.prevVel.y - GRAVITY * dt, v.z - this.prevVel.z);
+    if (dv > 2.4) env.emit('clatter', { strength: clamp(dv / 9, 0, 1) });
+
+    const wasGrounded = this.grounded;
+    const ground = this.findGround();
+    this.ground = ground;
+    this.grounded = !!ground && v.y < 2.5;
+    const surf = ground ? env.surface(ground.handle) : { vel: { x: 0, y: 0, z: 0 }, traction: 1 };
+
+    let mag = Math.hypot(input.mx, input.mz);
+    const dir = mag > 0.05 ? { x: input.mx / mag, z: input.mz / mag } : { x: 0, z: 0 };
+    mag = Math.min(mag, 1);
+    if (mag > 0.05) this.heading = dir;
+
+    this.stagger = Math.max(0, this.stagger - dt);
+    this.righting = Math.max(0, this.righting - dt);
+    this.sinceLand += dt;
+
+    // Landing
+    if (this.grounded && !wasGrounded && this.airTime > 0.22) {
+      if (u.y > 0.8 && !this.flopped) {
+        env.emit('thwump', { strength: clamp(this.airTime, 0.2, 1) });
+        this.sinceLand = 0;
+        this.stagger = Math.min(this.stagger, 0.1);
+      } else if (u.y < 0.6) {
+        env.emit('tumble', {});
+        this.stagger = Math.max(this.stagger, 0.7);
+      }
+    }
+    if (this.grounded) { this.airTime = 0; this.coyote = TUNE.coyote; }
+    else { this.airTime += dt; this.coyote = Math.max(0, this.coyote - dt); }
+
+    const upright = u.y > 0.6 && this.stagger <= 0 && !this.flopped;
+    const sloped = !!ground && ground.normal.y < 0.995;
+    const rolling = !upright && !!ground && (sloped || mag > 0.05);
+    for (const c of this.colliders) c.setFriction(upright ? 0.02 : rolling ? 0.08 : 0.7);
+
+    let vx = v.x, vy = v.y, vz = v.z;
+    const jumpPressed = input.jump && !this.jumpWas;
+    const jumpReleased = !input.jump && this.jumpWas;
+    const flopPressed = input.flop && !this.flopWas;
+    this.jumpWas = !!input.jump;
+    this.flopWas = !!input.flop;
+
+    const approach = (tx, tz, rate) => {
+      const ex = tx - (vx - surf.vel.x), ez = tz - (vz - surf.vel.z);
+      const d = Math.hypot(ex, ez);
+      const step = Math.min(d, rate * dt);
+      if (d > 1e-5) { vx += (ex / d) * step; vz += (ez / d) * step; }
+    };
+
+    if (env.ride) {
+      env.ride.drive(dt, dir, mag, this, surf);
+      vx = env.ride.vel.x; vz = env.ride.vel.z;
+      this.momentum = 0;
+    } else if (this.grounded && upright) {
+      if (mag > 0.05) this.momentum = Math.min(1, this.momentum + dt / TUNE.momentumTime);
+      else this.momentum = Math.max(0, this.momentum - dt * 2.5);
+      const speed = (TUNE.walkMin + (TUNE.walkMax - TUNE.walkMin) * this.momentum) * mag;
+      const rate = (mag > 0.05 ? TUNE.accel : TUNE.brake) * surf.traction;
+      approach(dir.x * speed, dir.z * speed, rate);
+      // Follow slopes so ramps feel solid.
+      const n = ground.normal;
+      if (n.y < 0.995 && surf.traction > 0.5) {
+        vy = -((vx - surf.vel.x) * n.x + (vz - surf.vel.z) * n.z) / n.y + surf.vel.y;
+      } else if (surf.vel.y !== 0) {
+        vy = surf.vel.y;
+      }
+    } else if (this.grounded) {
+      // On its side: can be rolled, and gravity has opinions about slopes.
+      if (mag > 0.05) approach(dir.x * 3.2, dir.z * 3.2, 9 * surf.traction);
+      const n = ground.normal;
+      vx += n.x * -GRAVITY * n.y * 0.55 * dt;
+      vz += n.z * -GRAVITY * n.y * 0.55 * dt;
+      if (rolling) {
+        // Spin about its own axis as it goes, so the movement reads as a roll.
+        const spin = clamp((u.x * (n.y * vz - n.z * vy) + u.z * (n.x * vy - n.y * vx)) / 0.25, -14, 14);
+        const along = w.x * u.x + w.y * u.y + w.z * u.z;
+        const k = (spin - along) * 0.2;
+        b.setAngvel({ x: w.x + u.x * k, y: w.y + u.y * k, z: w.z + u.z * k }, true);
+      }
+    } else if (mag > 0.05 && this.stagger <= 0) {
+      const limit = Math.max(Math.hypot(vx, vz), 3.6);
+      vx += dir.x * TUNE.airAccel * dt;
+      vz += dir.z * TUNE.airAccel * dt;
+      const s = Math.hypot(vx, vz);
+      if (s > limit) { vx *= limit / s; vz *= limit / s; }
+    }
+
+    // Hop: hold to coil, release to snap off the ground.
+    const canHop = this.coyote > 0 && upright;
+    if (jumpPressed) {
+      if (canHop) { this.charging = true; this.charge = 0; }
+      else if (this.grounded || this.coyote > 0) this.flipUp(u, env);
+    }
+    if (this.flipped) { // flipUp set velocities itself
+      this.flipped = false;
+      this.prevVel = { ...b.linvel() };
+      return;
+    }
+    if (this.charging) {
+      if (input.jump) this.charge = Math.min(1, this.charge + dt / TUNE.chargeTime);
+      if (jumpReleased) {
+        this.charging = false;
+        if (canHop) {
+          const perfect = this.sinceLand < TUNE.perfectWindow + this.charge * TUNE.chargeTime;
+          vy = TUNE.hopMin + (TUNE.hopMax - TUNE.hopMin) * this.charge;
+          if (perfect) vy *= 1.1;
+          const boost = env.ride ? 0 : (0.5 + 1.3 * this.momentum) * mag;
+          vx += dir.x * boost;
+          vz += dir.z * boost;
+          this.coyote = 0;
+          this.grounded = false;
+          env.emit(perfect ? 'perfect' : 'hop', { strength: this.charge });
+          env.onHop?.();
+        }
+        this.charge = 0;
+      }
+    }
+
+    // Deliberate flop: tip over to roll or squeeze under things.
+    if (flopPressed && upright && this.grounded && !env.ride) {
+      const h = this.heading;
+      this.flopped = true;
+      this.charging = false;
+      this.stagger = 0.35;
+      // Enough spin to turn ~105 degrees during the little leap, landing on its flank.
+      b.setAngvel({ x: h.z * 5.2, y: 0, z: -h.x * 5.2 }, true);
+      vx += h.x * 0.8; vz += h.z * 0.8; vy = 3.6;
+      this.grounded = false;
+      this.coyote = 0;
+      env.emit('flop', {});
+    } else if (upright || this.righting > 0) {
+      // Balance: the heavy base always wants to be underneath.
+      const ax = u.y * UP.z - u.z * UP.y; // cross(u, UP)
+      const az = u.x * UP.y - u.y * UP.x;
+      const k = this.righting > 0 ? 13 : this.grounded || env.ride ? 11 : 6;
+      const blend = this.righting > 0 ? 0.35 : this.grounded ? 0.3 : 0.1;
+      b.setAngvel({
+        x: w.x + (ax * k - w.x) * blend,
+        y: w.y * 0.96,
+        z: w.z + (az * k - w.z) * blend,
+      }, true);
+    }
+
+    b.setLinvel({ x: vx, y: vy, z: vz }, true);
+    this.prevVel = { x: vx, y: vy, z: vz };
+
+    const slow = Math.hypot(vx - surf.vel.x, vz - surf.vel.z) < 0.25;
+    this.stillTime = this.grounded && upright && slow && mag < 0.05 && !env.ride ? this.stillTime + dt : 0;
+  }
+
+  /** Down on its side: snap back upright with an undignified little leap. */
+  flipUp(u, env) {
+    const b = this.body;
+    const angle = Math.acos(clamp(u.y, -1, 1));
+    let ax = -u.z, az = u.x; // cross(u, UP)
+    let len = Math.hypot(ax, az);
+    if (len < 0.05) { ax = 1; az = 0; len = 1; } // fully upside down
+    const rate = angle / 0.28;
+    const v = b.linvel();
+    b.setLinvel({ x: v.x * 0.4, y: 4.6, z: v.z * 0.4 }, true);
+    b.setAngvel({ x: (ax / len) * rate, y: 0, z: (az / len) * rate }, true);
+    this.righting = 0.65;
+    this.stagger = 0;
+    this.flopped = false;
+    this.flipped = true;
+    this.grounded = false;
+    this.coyote = 0;
+    env.emit('hop', { strength: 0.3 });
+  }
+}
