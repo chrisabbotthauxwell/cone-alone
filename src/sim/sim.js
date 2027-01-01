@@ -211,7 +211,7 @@ export class Sim {
         this.fail('splash');
       }
     }
-    if (p.y < (L.killY ?? -6)) this.fail('fell', 0.3);
+    if (p.y < (L.killY ?? -6) || (L.drops || []).some((z) => inBox(p, z))) this.fail('fell', 0.3);
 
     (L.checkpoints || []).forEach((c, i) => {
       if (i > this.checkpointIndex && Math.hypot(p.x - c[0], p.z - c[2]) < 2 && Math.abs(p.y - c[1]) < 1.6 && cone.grounded) {
