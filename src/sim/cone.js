@@ -42,17 +42,20 @@ export class Cone {
         .setCanSleep(false)
         .setAngularDamping(0.4),
     );
-    const make = (pts, density) => world.createCollider(
-      RAPIER.ColliderDesc.convexHull(new Float32Array(pts))
+    const make = (desc, density) => world.createCollider(
+      desc
         .setDensity(density)
         .setRestitution(0.08)
         .setFriction(0.8)
         .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min),
       this.body,
     );
+    // The base edge is rounded so it rides over the seams between floor slabs.
+    const e = 0.035;
+    const hull = (pts) => RAPIER.ColliderDesc.convexHull(new Float32Array(pts));
     this.colliders = [
-      make([...ring(CONE.baseR, 0), ...ring(CONE.baseR, CONE.baseH)], 60),
-      make([...ring(CONE.botR, CONE.baseH), ...ring(CONE.topR, CONE.height)], 6),
+      make(RAPIER.ColliderDesc.roundConvexHull(new Float32Array([...ring(CONE.baseR - e, e), ...ring(CONE.baseR - e, CONE.baseH)]), e), 60),
+      make(hull([...ring(CONE.botR, CONE.baseH), ...ring(CONE.topR, CONE.height)]), 6),
     ];
     this.reset(spawn);
   }
