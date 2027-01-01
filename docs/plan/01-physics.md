@@ -38,3 +38,5 @@ Status: **done**, merged in PR 1.
 - The garage door no longer needs a well-placed flop: hold forward and it drags under.
 - The mouse turns the camera with no button held (`src/input.js`). Pointer lock
   where the page allows it; losing the lock (Esc) pauses.
+- The tip keeps the roll's momentum into the drag: a damped pendulum swings it
+  about 20 degrees past straight and back before settling (`swingDamping`).

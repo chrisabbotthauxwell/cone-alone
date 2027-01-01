@@ -20,6 +20,7 @@ export const TUNE = {
   rollSpeed: 2.8,     // how fast a pushed cone rolls on its side
   rollRadius: 1.5,    // circle it rolls in; its shape alone would give about 1.1
   dragSpeed: 1.5,     // average speed once the foot leads and it hauls itself along
+  swingDamping: 0.3,  // how quickly it stops swinging behind the foot: 1 settles dead straight
 };
 
 const UP = { x: 0, y: 1, z: 0 };
@@ -97,6 +98,7 @@ export class Cone {
     this.rollSign = 1;
     this.dragging = false;
     this.haul = 0;
+    this.swing = 0; // how fast the point is swinging round, radians a second
   }
 
   /** Walking speed for the current momentum. */
@@ -310,6 +312,7 @@ export class Cone {
       const tip = { x: -h.z * side, z: h.x * side };
       this.flopped = true;
       this.dragging = false;
+      this.swing = 0;
       this.charging = false;
       this.stagger = 0.35;
       // Enough spin to turn ~105 degrees during the little leap, landing on its flank.
@@ -342,7 +345,8 @@ export class Cone {
    * On its flank a cone rolls about the point where its sides would meet: the wide
    * base outruns the narrow tip, so it travels in a circle with the tip inwards.
    * Push a direction and it rolls round until the heavy foot faces that way, then
-   * hauls itself along, foot first.
+   * hauls itself along, foot first. The tip keeps its momentum: it swings past,
+   * rolls back and settles.
    */
   roll(dt, dir, mag, u, n, surf, { vx, vz }) {
     const flat = Math.hypot(u.x, u.z);
@@ -365,12 +369,21 @@ export class Cone {
     let yaw, spin = 0;
 
     if (this.dragging) {
+      // A damped pendulum behind the foot, starting with whatever swing the roll had.
+      const stiffness = 3.1;
+      const damping = 2 * stiffness * TUNE.swingDamping * (pushing ? 1 : 3);
+      this.swing += (stiffness * stiffness * turn - damping * this.swing) * dt;
+      yaw = this.swing;
+      // Swinging is still rolling, so the cone travels along its arc as it does.
+      const arc = -this.swing * TUNE.rollRadius;
+      spin = -arc / 0.3;
       let speed = 0;
       if (pushing) {
         this.haul += dt * 7;
-        speed = TUNE.dragSpeed * mag * (0.6 + 1.6 * Math.max(0, Math.sin(this.haul)) ** 2); // hitch, haul
+        const settled = clamp(1 - Math.abs(turn) * 1.2 - Math.abs(this.swing) * 0.25, 0.25, 1);
+        speed = settled * TUNE.dragSpeed * mag * (0.6 + 1.6 * Math.max(0, Math.sin(this.haul)) ** 2); // hitch, haul
       }
-      const ex = dir.x * speed - rx, ez = dir.z * speed - rz;
+      const ex = dir.x * speed + t.x * arc - rx, ez = dir.z * speed + t.z * arc - rz;
       const d = Math.hypot(ex, ez);
       if (d > 1e-5) {
         const step = Math.min(d, 14 * surf.traction * dt) / d;
@@ -379,7 +392,6 @@ export class Cone {
       }
       rx += gx * dt;
       rz += gz * dt;
-      yaw = clamp(turn * 5, -4, 4);
       // Let go and come to rest, after which a slope may set it rolling.
       if (!pushing && Math.hypot(rx, rz) < 0.2) this.dragging = false;
     } else {
@@ -400,6 +412,7 @@ export class Cone {
       rz = t.z * s + lz;
       yaw = -s / TUNE.rollRadius;
       spin = -s / 0.3;
+      this.swing = clamp(yaw, -2.2, 2.2); // carried into the drag
     }
 
     // Turn about the vertical for the circle, spin about its own length for the roll.
