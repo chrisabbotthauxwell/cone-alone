@@ -61,11 +61,30 @@ test('on its side it rolls under a gap that an upright cone cannot pass', () => 
   run(upright, 3, { mx: 0, mz: -1 });
   assert.ok(upright.cone.pos.z > -3, `blocked, z ${upright.cone.pos.z}`);
 
-  const rolling = makeSim({ solids: [floor(), gate] });
+  const rolling = makeSim({ spawn: [0, 0, -2], solids: [floor(), gate] });
   settle(rolling);
   run(rolling, 0.05, { mx: 0, mz: -1, flop: true });
-  run(rolling, 3, { mx: 0, mz: -1 });
-  assert.ok(rolling.cone.pos.z < -3.6, `through, z ${rolling.cone.pos.z}`);
+  let furthest = 0; // it curves, so it comes back round: look at how far it got
+  run(rolling, 2, { mx: 0, mz: -1 }, (s) => { furthest = Math.min(furthest, s.cone.pos.z); });
+  assert.ok(furthest < -3.6, `through, z ${furthest}`);
+});
+
+test('a cone on its side rolls round in a circle, curving to the side it fell', () => {
+  for (const side of [1, -1]) {
+    const sim = makeSim();
+    settle(sim);
+    run(sim, 0.05, { mx: 0, mz: -1, side, flop: true });
+    run(sim, 1, { mx: 0, mz: -1 });
+    const xs = [], zs = [];
+    // Six seconds of holding forward is more than one full turn.
+    run(sim, 6, { mx: 0, mz: -1 }, (s) => { xs.push(s.cone.pos.x); zs.push(s.cone.pos.z); });
+    const wide = Math.max(...xs) - Math.min(...xs), deep = Math.max(...zs) - Math.min(...zs);
+    assert.ok(wide > 2.4 && wide < 4, `width ${wide}`);
+    assert.ok(deep > 2.4 && deep < 4, `depth ${deep}`);
+    const centre = (Math.max(...xs) + Math.min(...xs)) / 2;
+    assert.ok(centre * side > 0.8, `side ${side}, centre ${centre}`);
+    assert.ok(sim.cone.upY < 0.5, 'still on its side');
+  }
 });
 
 test('a cone on its side rolls downhill by itself', () => {

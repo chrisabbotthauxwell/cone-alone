@@ -90,7 +90,8 @@ export class Input {
     const len = Math.max(1, Math.hypot(x, y));
     x /= len; y /= len;
     const s = Math.sin(yaw), c = Math.cos(yaw);
-    return { mx: x * c - y * s, mz: -x * s - y * c, jump, flop, ding, reset };
+    // side: which way a flop should curve, as seen by the player.
+    return { mx: x * c - y * s, mz: -x * s - y * c, side: x < -0.3 ? -1 : 1, jump, flop, ding, reset };
   }
 
   /** Call once the sim has seen the latest snapshot. */

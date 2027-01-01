@@ -23,3 +23,10 @@ Status: **done**, merged in PR 1.
 - Full coil 0.55s -> 0.45s.
 - `TUNE` is mutable: `src/tune.js` edits it live. If the owner sends copied
   values, make them the defaults and rerun `npm test`.
+
+## Rolling (PR 9)
+- A flop falls sideways. `Cone.roll` turns the lying cone about the vertical as it
+  travels, so it circles with the point inwards; it skids very little sideways.
+- A push picks forwards or backwards; holding it keeps going round.
+- `rollRadius` is 1.5. The shape alone gives about 1.1, which leaves only a few
+  tens of centimetres in which to flop for the garage door.

@@ -522,7 +522,8 @@ export class View {
 
   updateCamera(dt) {
     const p = this.cone.position;
-    const k = this.snapCamera ? 1 : Math.min(1, dt * 7);
+    // Follow loosely while it lies on its side, so the circle it rolls in shows on screen.
+    const k = this.snapCamera ? 1 : Math.min(1, dt * (this.sim.cone.upY < 0.5 ? 2 : 7));
     this.snapCamera = false;
     this.focus.x += (p.x - this.focus.x) * k;
     this.focus.z += (p.z - this.focus.z) * k;

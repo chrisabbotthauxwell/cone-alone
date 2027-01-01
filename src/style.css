@@ -49,6 +49,8 @@ body.touch #hud.on ~ #touch { display: flex; }
 .buttons .hop { background: rgba(255, 177, 46, 0.85); color: #22160a; }
 body.touch #hint { bottom: 190px; }
 body.touch #status { bottom: 165px; }
+/* On short screens a hint at the bottom would sit on the cone. */
+@media (max-height: 500px) { #hint, body.touch #hint { bottom: auto; top: 44px; font-size: 0.85rem; padding: 6px 12px; } }
 body.touch #charge { bottom: 150px; }
 
 #tune { display: none; position: fixed; top: 10px; right: 10px; bottom: 10px; width: min(290px, 86vw); overflow-y: auto; z-index: 5; background: rgba(20, 16, 28, 0.92); border: 2px solid rgba(255, 246, 230, 0.2); border-radius: 16px; padding: 14px; font-size: 0.82rem; }
