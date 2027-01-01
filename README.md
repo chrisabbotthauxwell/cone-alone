@@ -34,8 +34,9 @@ Touch screens get an on-screen stick and buttons.
 ## What is in it
 
 - Five districts from golden hour to midnight, with a short intro and an ending.
-- A choice of cone: the classic, or a small safety cone that is quicker but gets
-  thrown further by knocks and wind. It jumps no higher or further.
+- A choice of three cones: the classic; a small safety cone that is quicker but
+  gets thrown further by knocks and wind (it jumps no higher or further); and a
+  three-sided no-waiting cone that lurches over edge by edge when flopped.
 - Momentum wobble, charged and "perfect" hops, flop-and-roll, self-righting.
 - Forgiving hops: a press just before landing counts, and a coiled cone springs
   off a ledge rather than losing the jump.
@@ -63,8 +64,8 @@ src/render/   three.js scene, models, painted textures, intro
 docs/plan/    build plan and decisions
 ```
 
-`npm run build:prototype` builds a practice yard for the unfinished three-sided
-cone into `dist-prototype/` ([plan](docs/plan/05-cone-types.md)).
+`npm run build:prototype` builds a practice yard into `dist-prototype/`, with
+sliders for the three-sided cone's lurch ([plan](docs/plan/05-cone-types.md)).
 
 ## Limits
 

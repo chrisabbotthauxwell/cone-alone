@@ -1,6 +1,6 @@
 # 5. Cone types and cone select
 
-Status: **in progress**.
+Status: **done**. All three cones are in the main game.
 
 ## Decisions (owner)
 - The small cone gets no shortcuts: it reaches nothing the classic cannot.
@@ -47,31 +47,30 @@ Status: **in progress**.
 - Speed: 1.15 on the ground. It is taken off again as the cone hops, flops or
   goes over an edge, so the longest hop is the same as the classic's (5.35 m).
 - Knocks and wind: 1.35, sideways only, so nothing throws it higher.
-- `test/cones.test.js` holds the no-shortcut rules. `test/levels.test.js`
-  finishes all five districts with every cone; the safety cone needed no route
-  changes.
-- The triangle will also need its own `roll()` and colliders.
+- `test/cones.test.js` holds the no-shortcut rules, for both new cones.
+  `test/levels.test.js` finishes all five districts with every cone.
+- The triangle has its own `lurch()` in `src/sim/cone.js` and three-sided
+  colliders and model.
 
-## Triangle prototype
-Waiting for the owner to play it. `npm run build:prototype` makes
-`dist-prototype/index.html`: a practice yard with the triangle, `V` to swap to
-the classic, and sliders for the lurch. The main game does not offer the cone.
-
+## How the no-waiting cone rolls
 - Pushed, it hauls itself up onto an edge, hangs, drops onto the next face and
   goes again: about 33 degrees of turn each time.
 - Rhythm, after the owner's first playtest: slower up than down, with a heavy
   first heave and momentum after. About 0.50 s up and 0.20 s down, then 0.38 and
   0.20, then 0.22 and 0.13. Stopping loses the momentum.
-- The owner likes the lurch. Into the drag the point now swings about 18 degrees
-  past straight and back, like the classic's, sliding on its face.
+- Into the drag the point swings about 18 degrees past straight and back, like
+  the classic's, sliding on its face. The owner likes both.
 - `heaveSlow`, `heaveQuick`, `drop`, `gather` and `slew` are the numbers to tune.
-- The scripted player, using the classic's routes, finishes all five districts
-  with it, mostly upright. Since the swing into the drag, it has to crawl about
-  15 cm further past the suburbs garage door before standing, or its point
-  catches. Finishing this cone means covering that in the tests. No person has
-  played it in a district.
+  `npm run build:prototype` makes a practice yard with sliders for them and `V`
+  to swap to the classic. The main game's `T` panel does not have these sliders.
+- Standing up within about 0.8 m past the garage door leaves any cone leaning on
+  it; crawling further and standing again frees it. The scripted route aims
+  far enough past for all three.
 
 ## Not checked
+- No person has played a district as the no-waiting cone.
+- The disguise is a round orange cone worn on top, which hides most of the
+  triangle (and of the safety cone).
 - Whether the safety cone feels good to play, and whether highway gusts are now
   too harsh for it.
 
@@ -79,4 +78,4 @@ the classic, and sliders for the lurch. The main game does not offer the cone.
 1. Move the cone's shape and handling into a profile. No change in behaviour. **Done** (`src/sim/profiles.js`).
 2. Safety cone and select screen. **Done.**
 3. Triangle roll spike, then a playtest. **Done: the owner likes the roll.**
-4. No-waiting cone, if the spike is good.
+4. No-waiting cone in the main game. **Done.**

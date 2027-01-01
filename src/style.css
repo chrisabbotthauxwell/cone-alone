@@ -43,6 +43,11 @@ h1 { font-size: clamp(3rem, 12vmin, 6.5rem); line-height: 0.88; color: var(--amb
 #cones .card b { font-size: 1.1rem; }
 #cones .card.chosen { border-color: var(--amber); }
 #cones .card:focus-visible { box-shadow: 0 0 0 3px var(--amber); }
+@media (max-width: 560px) {
+  #choose h2 { font-size: 1.4rem; margin: 0; }
+  #cones { flex-direction: column; gap: 8px; }
+  #cones .card { flex: none; padding: 0.5em 0.8em; font-size: 0.82rem; }
+}
 #yard { justify-content: flex-end; padding-bottom: 8vh; background: linear-gradient(transparent 40%, rgba(12, 9, 20, 0.9)); }
 .proto { display: none; }
 body.prototype .proto { display: inline-block; }

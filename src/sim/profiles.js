@@ -26,12 +26,10 @@ export const PROFILES = {
     knock: 1.35,
     look: { body: '#f4d81e', stripe: '#1f9a4c', collar: 0x2b8f49, base: 0x1e5c33 },
   },
-  // Only in the practice yard until its roll has been played (docs/plan/05).
   nowaiting: {
     id: 'nowaiting',
     name: 'No waiting',
-    blurb: 'Yellow and three sided. It does not roll so much as lurch.',
-    prototype: true,
+    blurb: 'Yellow and three sided. Flopped, it does not roll: it lurches over, edge by edge.',
     ...shape(1),
     sides: 3,
     baseR: 0.36, botR: 0.25, topR: 0.065, // corner distances
@@ -42,6 +40,6 @@ export const PROFILES = {
 };
 
 /** The cones a player can choose. */
-export const CHOOSABLE = Object.values(PROFILES).filter((p) => !p.prototype);
+export const CHOOSABLE = Object.values(PROFILES);
 
 export const profileFor = (id) => (Object.hasOwn(PROFILES, id) ? PROFILES[id] : PROFILES.classic);
