@@ -3,6 +3,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Cone, GRAVITY } from './cone.js';
 import { createEntity } from './entities.js';
+import { profileFor } from './profiles.js';
 
 export const STEP = 1 / 60;
 export const initPhysics = () => RAPIER.init();
@@ -25,7 +26,7 @@ export function quatFromEuler(x = 0, y = 0, z = 0) {
 }
 
 export class Sim {
-  constructor(level) {
+  constructor(level, { cone } = {}) {
     this.level = level;
     this.world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
     this.world.timestep = STEP;
@@ -49,7 +50,7 @@ export class Sim {
 
     this.limbos = level.solids.filter((s) => s.limbo);
     for (const s of level.solids) this.addSolid(s);
-    this.cone = new Cone(this.world, level.spawn);
+    this.cone = new Cone(this.world, level.spawn, profileFor(cone));
     this.entities = (level.entities || []).map((d) => createEntity(this, d));
   }
 
@@ -148,11 +149,12 @@ export class Sim {
     const v = cone.vel;
 
     // Low beams: an upright cone bonks off, a cone on its side rolls underneath.
+    const { size } = cone.profile;
     for (const s of this.limbos) {
       const dz = cone.pos.z - s.p[2];
       const bottom = s.p[1] - s.s[1] / 2;
-      if (cone.upY > 0.55 && Math.abs(cone.pos.x - s.p[0]) < s.s[0] / 2 && Math.abs(dz) < s.s[2] / 2 + 0.42 &&
-          cone.pos.y < bottom && cone.pos.y + 0.9 > bottom) {
+      if (cone.upY > 0.55 && Math.abs(cone.pos.x - s.p[0]) < s.s[0] / 2 && Math.abs(dz) < s.s[2] / 2 + 0.42 * size &&
+          cone.pos.y < bottom && cone.pos.y + 0.9 * size > bottom) {
         const side = Math.sign(dz) || 1;
         cone.body.setLinvel({ x: v.x * 0.5, y: Math.min(v.y, 1), z: side * 2.4 }, true);
         cone.body.setAngvel({ x: -side * 1.5, y: 0, z: 0 }, true);
