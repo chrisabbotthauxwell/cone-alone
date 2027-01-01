@@ -25,8 +25,8 @@ Or `npm run build` and open `dist/index.html`: the whole game is that one file.
 | Flop; then push to roll the foot round and drag (hold left as you flop to fall the other way) | C / Shift | B |
 | Ding | E / F | X |
 | Back to checkpoint | R | Y |
-| Look | drag the mouse | right stick |
-| Pause / mute | Esc / M | Start |
+| Look | move the mouse | right stick |
+| Pause (frees the mouse) / mute | Esc / M | Start |
 | Tune the feel | T (or the pause menu) | |
 
 Touch screens get an on-screen stick and buttons.
@@ -37,7 +37,8 @@ Touch screens get an on-screen stick and buttons.
 - Momentum wobble, charged and "perfect" hops, flop-and-roll, self-righting.
 - Forgiving hops: a press just before landing counts, and a coiled cone springs
   off a ledge rather than losing the jump.
-- Live sliders (T) for speed, momentum, hop height, coil, waddle and camera.
+- Live sliders (T) for speed, momentum, hop height, coil, rolling,
+  dragging, waddle, camera and mouse sensitivity.
 - Stand still to stop traffic; wear another cone as a disguise; ride a
   skateboard, a Roomba or a bus; glide with a trapped pigeon; ding at dogs.
 - Three strips of reflective tape to find in each district.
@@ -65,5 +66,5 @@ docs/plan/    build plan and decisions
 - Browser only: no console builds, though gamepads work.
 - The districts are short. The scripted player spends 25-40 seconds in each;
   a person exploring will take a few minutes.
-- Difficulty and feel have been tuned by test and screenshot, not yet by a
-  person playing it.
+- Feel has had one round of playtesting; difficulty across all five districts
+  has not.
