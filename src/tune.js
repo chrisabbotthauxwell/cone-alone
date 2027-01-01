@@ -16,6 +16,8 @@ const SLIDERS = [
   ['Full hop', TUNE, 'hopMax', 6, 10, 0.1],
   ['Seconds to full coil', TUNE, 'chargeTime', 0.2, 0.9, 0.05],
   ['Slow-down while coiling', TUNE, 'coil', 0, 0.8, 0.05],
+  ['Rolling speed', TUNE, 'rollSpeed', 1.5, 5, 0.1],
+  ['Rolling circle size', TUNE, 'rollRadius', 1.1, 4, 0.1],
   ['Waddle', LOOK, 'waddle', 0, 0.3, 0.01],
   ['Camera distance', LOOK, 'camera', 3.5, 8, 0.1],
 ];

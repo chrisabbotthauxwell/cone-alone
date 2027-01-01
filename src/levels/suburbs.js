@@ -21,7 +21,7 @@ export default {
     // A pile of moving boxes: needs a properly charged hop.
     box(-6, 6, 0, 0.95, -13.2, -13.9, 'cardboard'),
     // Half-shut garage door: roll under it.
-    box(-6, 6, 0.68, 2.3, -18.8, -19.2, 'garage', { limbo: true }),
+    box(-6, 6, 0.68, 2.3, -18.9, -19.1, 'garage', { limbo: true }),
     ground(-6, 6, -22, -31, 'grass'),
     ground(-6, 6, -31, -40, 'paving'),
     // Garden wall with one gate, and a dog in it.
@@ -49,7 +49,7 @@ export default {
     { p: [0, 0, 0], text: 'Move with WASD or the arrows. Keep going: momentum builds as you wobble.' },
     { p: [0, 0, -3], r: 2, text: 'Tap SPACE to hop the kerb.' },
     { p: [0, 0, -10.5], r: 2.5, text: 'HOLD space to coil up, release to spring. Taller hops need a longer hold.' },
-    { p: [0, 0, -16.5], r: 2.5, text: 'Too low to walk under. Press C to flop over, roll through, then SPACE to stand.' },
+    { p: [0, 0, -16.5], r: 2.5, text: 'Too low to walk under. Get close, press C to flop, roll through on the curve, then SPACE to stand.' },
     { p: [0, 0, -22], r: 2.5, text: 'Rogue lawnmowers. Pick your moment.' },
     { p: [0, 0, -31.5], r: 3, text: 'Press E to DING from the side. Dogs cannot resist a hollow noise.' },
     { p: [0, 0, -37], r: 2, text: 'A skateboard! Walk onto it. SPACE hops off.' },
