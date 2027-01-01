@@ -74,7 +74,7 @@ test('pushing a flopped cone rolls its foot to the front, then drags it straight
     const sim = makeSim();
     settle(sim);
     run(sim, 0.05, { mx: 0, mz: -1, side, flop: true });
-    run(sim, 2, { mx: 0, mz: -1 });
+    run(sim, 3, { mx: 0, mz: -1 }); // round, swing and settle
     const from = { x: sim.cone.pos.x, z: sim.cone.pos.z };
     assert.ok(from.x * side > 0.8, `curved to side ${side}, x ${from.x}`);
     run(sim, 3, { mx: 0, mz: -1 });
@@ -93,6 +93,22 @@ test('pushing a flopped cone rolls its foot to the front, then drags it straight
     assert.ok(upOf(sim.cone.rot).z < -0.85, 'foot leads the new way');
     assert.ok(sim.cone.pos.z > rest + 1, `came back to ${sim.cone.pos.z}`);
   }
+});
+
+test('the tip swings past the straight, rolls back, and settles', () => {
+  const sim = makeSim();
+  settle(sim);
+  run(sim, 0.05, { mx: 0, mz: -1, flop: true });
+  const past = []; // radians beyond trailing straight behind (tip-right flop)
+  run(sim, 6, { mx: 0, mz: -1 }, (s) => {
+    const u = upOf(s.cone.rot);
+    past.push(Math.atan2(-u.x, u.z));
+  });
+  const peak = Math.max(...past);
+  const after = past.slice(past.indexOf(peak));
+  assert.ok(peak > 0.2 && peak < 0.6, `overshoot ${peak}`);
+  assert.ok(Math.min(...after) < -0.05, `rolls back the other way, ${Math.min(...after)}`);
+  assert.ok(past.slice(-60).every((a) => Math.abs(a) < 0.05), 'settled');
 });
 
 test('with nothing pushing it, a flopped cone coasts along its curve', () => {

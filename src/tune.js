@@ -18,6 +18,7 @@ const SLIDERS = [
   ['Slow-down while coiling', TUNE, 'coil', 0, 0.8, 0.05],
   ['Rolling speed', TUNE, 'rollSpeed', 1.5, 5, 0.1],
   ['Dragging speed', TUNE, 'dragSpeed', 0.6, 3.5, 0.1],
+  ['Settling after the swing', TUNE, 'swingDamping', 0.1, 1, 0.05],
   ['Mouse sensitivity', LOOK, 'mouse', 0.3, 3, 0.1],
   ['Rolling circle size', TUNE, 'rollRadius', 1.1, 4, 0.1],
   ['Waddle', LOOK, 'waddle', 0, 0.3, 0.01],
