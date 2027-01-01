@@ -1,0 +1,20 @@
+# Build plan
+
+Source brief: "Cone Alone: One-Page Game Pitch"
+(https://drive.google.com/file/d/1eyO70n66_RDaGMWfYrOj89LPM3JdOG-H/view)
+
+| Section | Plan | Status |
+| --- | --- | --- |
+| 1. Physics and scaffold | [01-physics.md](01-physics.md) | Merged (PR 1) |
+| 2. Districts and mechanics | [02-districts.md](02-districts.md) | Merged (PR 2) |
+| 3. Art, audio and polish | [03-art-audio-polish.md](03-art-audio-polish.md) | In progress |
+
+## How we work
+
+- Develop on `claude/gifted-dirac-9vbo8q`, one PR per section into `main`,
+  merged with a merge commit once `npm test` passes and, for anything visible,
+  a browser playtest has been looked at. No force pushes.
+- Update the section's plan and this table in the same PR as the work.
+- The owner is comparing this structured build with a single-prompt build by
+  another model (about 10 minutes), on time taken and quality. Report real
+  elapsed time: work started 2027-01-01 16:27:46 UTC (epoch 1798820866).
