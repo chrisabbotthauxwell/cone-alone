@@ -25,12 +25,6 @@ Status: **done**, merged in PR 4, hardened in PR 5.
   are reached; keyboard moves the cone; phone layout.
 - `test/mechanics.test.js`: Roomba, bus ride, cleaner, disguise, wind.
 
-## Not checked
-- Audio has not been heard (headless browser).
-- Gamepad and real touch input have not been tried on hardware.
-- Tapes the bots do not pass over were placed by geometry, not collected in a test.
-- Frame rate on a real GPU.
-
 ## Brighter and more open (PR 8)
 - [x] Camera further back (6.2), flatter (pitch 0.35), aimed 1.6m past the cone
 - [x] Brighter lights and road textures, fog pushed out, less night bloom
@@ -38,10 +32,18 @@ Status: **done**, merged in PR 4, hardened in PR 5.
 - [x] Garage door, garden wall and mall walls lowered; scenery floors extended
 - A full perfect hop rises about 2.04m, so walls that must block stay above 2.1m.
 
+## Not checked
+- Audio, gamepad, touch on hardware and frame rate on a real GPU: not verified
+  by the build, and no playtest feedback on them yet.
+- Districts 2 to 5 since the handling, rolling and dragging changes: finished by
+  the scripted player, with no playtest feedback on them yet.
+- Tapes the bots do not pass over were placed by geometry, not collected in a test.
+
 ## Next, if wanted
-- A human playtest for feel and difficulty, then tune `TUNE` in `src/sim/cone.js`.
+- If the owner has values from the sliders' "Copy my values", make them the
+  defaults and rerun `npm test`.
+- A full playthrough for difficulty.
 
 ## Hosted copy
 Private artifact: https://claude.ai/artifact/2gSVtjoKNGtpfTDjUpKTKq
-(republish `dist/index.html` after `npm run build`). Not yet opened in the
-artifact frame, so WebAssembly there is unconfirmed.
+(republish `dist/index.html` after `npm run build`).
