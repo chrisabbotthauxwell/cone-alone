@@ -29,7 +29,10 @@ const defaults = Object.fromEntries(SLIDERS.map(([, target, key]) => [key, targe
 const changed = () => Object.fromEntries(SLIDERS.filter(([, t, k]) => t[k] !== defaults[k]).map(([, t, k]) => [k, t[k]]));
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(changed())); } catch { /* private mode */ } };
 
-export function createTuner(panel, onToggle = () => {}) {
+export function createTuner(panel, onToggle = () => {}, extra = []) {
+  // Extra sliders go on top: they are what this build is here to try.
+  SLIDERS.unshift(...extra);
+  for (const [, target, key] of extra) defaults[key] = target[key];
   try {
     const stored = JSON.parse(localStorage.getItem(SAVE)) || {};
     for (const [, target, key, min, max] of SLIDERS) {

@@ -4,20 +4,24 @@ import { Sim, initPhysics, STEP } from './sim/sim.js';
 import { LEVELS, loadLevel } from './levels/index.js';
 import { View } from './render/view.js';
 import { buildIntro, buildSelect, INTRO_LENGTH } from './render/intro.js';
-import { PROFILES, profileFor } from './sim/profiles.js';
+import { CHOOSABLE, profileFor } from './sim/profiles.js';
+import { TUNE } from './sim/cone.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { createTuner } from './tune.js';
+import yard from './levels/yard.js';
 
 const $ = (sel) => document.querySelector(sel);
 const SAVE = 'cone-alone-v1';
+// `vite build --mode prototype`: just the practice yard, for trying an unfinished cone.
+const PROTOTYPE = import.meta.env.MODE === 'prototype';
 const SHIFT_SECONDS_PER_MINUTE = 1.5; // 6 PM to midnight is nine minutes of play
 
 const save = (() => {
   const fresh = { unlocked: 0, seconds: 0, tapes: {}, luck: false, cone: 'classic' };
   try { return { ...fresh, ...JSON.parse(localStorage.getItem(SAVE)) }; } catch { return fresh; }
 })();
-const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch { /* private mode */ } };
+const persist = () => { if (PROTOTYPE) return; try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch { /* private mode */ } };
 
 const clockText = (seconds) => {
   const total = 18 * 60 + Math.floor(seconds / SHIFT_SECONDS_PER_MINUTE);
@@ -76,21 +80,46 @@ function hint(message) {
   hintTimer = 4 + text.length * 0.05;
 }
 
-function startLevel(i) {
+function enter(level, cone) {
   sim?.dispose();
-  index = i;
-  sim = new Sim(loadLevel(i), { cone: save.cone });
+  sim = new Sim(level, { cone });
   view.load(sim);
   audio.setSong(sim.level.sky);
   mode = 'playing';
   show('');
-  $('#district').textContent = `${i + 1}/5 · ${sim.level.title}`;
+  $('#district').textContent = level.title;
   $('#card h2').textContent = sim.level.title;
   $('#card p').textContent = sim.level.subtitle;
   $('#card').classList.remove('on');
   void $('#card').offsetWidth; // restart the CSS animation
   $('#card').classList.add('on');
   $('#hint').classList.remove('on');
+}
+
+function startLevel(i) {
+  index = i;
+  enter(loadLevel(i), save.cone);
+  $('#district').textContent = `${i + 1}/5 · ${sim.level.title}`;
+}
+
+let yardCone = 'nowaiting';
+// A fresh copy each time, so the hint shows again.
+const startYard = () => enter(structuredClone(yard), yardCone);
+
+function swapCone() {
+  yardCone = yardCone === 'nowaiting' ? 'classic' : 'nowaiting';
+  startYard();
+  toast(`Now the ${profileFor(yardCone).name} cone`);
+}
+
+/** The prototype's front door: one button, and the cone to look at. */
+function yardDoor() {
+  mode = 'title';
+  select = buildSelect(view, ['nowaiting']);
+  select.highlight('nowaiting');
+  mode = 'choose';
+  leaveChoose = () => {};
+  show('yard');
 }
 
 function startIntro() {
@@ -125,9 +154,9 @@ function title() {
 function chooseCone(then) {
   mode = 'choose';
   leaveChoose = title;
-  select = buildSelect(view, Object.keys(PROFILES));
+  select = buildSelect(view, CHOOSABLE.map((p) => p.id));
   const current = profileFor(save.cone).id;
-  const cards = Object.values(PROFILES).map((profile) => {
+  const cards = CHOOSABLE.map((profile) => {
     const b = document.createElement('button');
     b.className = profile.id === current ? 'card chosen' : 'card';
     b.dataset.cone = profile.id;
@@ -182,10 +211,14 @@ function toggleMute() {
   $('#mute').textContent = audio.muted ? 'Sound: off' : 'Sound: on';
 }
 
+const LURCH_SLIDERS = [
+  ['Lurch speed', TUNE, 'lurch', 2.5, 9, 0.25],
+  ['Rest between lurches', TUNE, 'lurchRest', 0, 0.5, 0.01],
+];
 const tuner = createTuner($('#tune'), (open) => {
   if (open) input.unlock();
   else if (mode === 'playing') input.lock();
-});
+}, PROTOTYPE ? LURCH_SLIDERS : []);
 const input = new Input(canvas, { onPause: (on = mode === 'playing') => pause(on), onMute: toggleMute, onTune: () => tuner.toggle() });
 
 // Progress is only wiped once a cone is picked, so backing out costs nothing.
@@ -197,8 +230,8 @@ $('#skip').onclick = () => startLevel(0);
 $('#next').onclick = () => startLevel(index + 1);
 $('#again').onclick = () => startLevel(index);
 $('#resume').onclick = () => pause(false);
-$('#restart').onclick = () => startLevel(index);
-$('#quit').onclick = title;
+$('#restart').onclick = () => (PROTOTYPE ? startYard() : startLevel(index));
+$('#quit').onclick = () => (PROTOTYPE ? yardDoor() : title());
 $('#home').onclick = title;
 $('#mute').onclick = toggleMute;
 $('#tuning').onclick = () => { tuner.toggle(true); pause(false); };
@@ -274,7 +307,7 @@ function frame(now) {
 
 function updateHud(cone) {
   $('#clock').textContent = clockText(save.seconds);
-  $('#tapes').textContent = `Tape ${sim.tapes.filter((t) => t.got).length}/3`;
+  $('#tapes').textContent = PROTOTYPE ? `${sim.cone.profile.name} cone (V swaps)` : `Tape ${sim.tapes.filter((t) => t.got).length}/3`;
   $('#charge').style.opacity = cone.charging ? 1 : 0;
   $('#charge i').style.width = `${cone.charge * 100}%`;
   const status = [];
@@ -288,8 +321,16 @@ function updateHud(cone) {
   $('#status').textContent = status.join(' · ');
 }
 
-title();
+if (PROTOTYPE) {
+  document.body.classList.add('prototype');
+  $('#enter').onclick = () => { audio.start(); startYard(); };
+  $('#swap').onclick = swapCone;
+  addEventListener('keydown', (e) => { if (e.code === 'KeyV' && mode === 'playing' && !e.repeat) swapCone(); });
+  yardDoor();
+} else {
+  title();
+}
 requestAnimationFrame(frame);
 
 // Handle for the browser tests and for poking at the game from the console.
-window.__coneAlone = { get sim() { return sim; }, get mode() { return mode; }, view, startLevel };
+window.__coneAlone = { get sim() { return sim; }, get mode() { return mode; }, view, startLevel, startYard };

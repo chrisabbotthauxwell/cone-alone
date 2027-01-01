@@ -52,6 +52,17 @@ Status: **in progress**.
   changes.
 - The triangle will also need its own `roll()` and colliders.
 
+## Triangle prototype
+Waiting for the owner to play it. `npm run build:prototype` makes
+`dist-prototype/index.html`: a practice yard with the triangle, `V` to swap to
+the classic, and sliders for the lurch. The main game does not offer the cone.
+
+- Pushed, it heaves over an edge until past the balance point, lets gravity drop
+  it onto the next face, rests and goes again. About 25 degrees of turn each
+  time, so three lurches from side-on to foot-first, then it drags lying flat.
+- `lurch` (heave speed) and `lurchRest` are the two numbers to tune.
+- It has not been tried in the districts, and no route covers it.
+
 ## Not checked
 - Whether the safety cone feels good to play, and whether highway gusts are now
   too harsh for it.
@@ -59,5 +70,5 @@ Status: **in progress**.
 ## Order, one PR each
 1. Move the cone's shape and handling into a profile. No change in behaviour. **Done** (`src/sim/profiles.js`).
 2. Safety cone and select screen. **Done.**
-3. Triangle roll spike, then a playtest.
+3. Triangle roll spike, then a playtest. **Built, awaiting the playtest.**
 4. No-waiting cone, if the spike is good.

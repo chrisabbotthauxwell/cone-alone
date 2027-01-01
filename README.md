@@ -63,6 +63,9 @@ src/render/   three.js scene, models, painted textures, intro
 docs/plan/    build plan and decisions
 ```
 
+`npm run build:prototype` builds a practice yard for the unfinished three-sided
+cone into `dist-prototype/` ([plan](docs/plan/05-cone-types.md)).
+
 ## Limits
 
 - Browser only: no console builds, though gamepads work.

@@ -23,6 +23,8 @@ export const TUNE = {
   rollRadius: 1.5,    // circle it rolls in; its shape alone would give about 1.1
   dragSpeed: 1.5,     // average speed once the foot leads and it hauls itself along
   swingDamping: 0.3,  // how quickly it stops swinging behind the foot: 1 settles dead straight
+  lurch: 5,           // three-sided cone: how fast it heaves up over each edge, radians a second
+  lurchRest: 0.08,    // and how long it gathers itself on each face
 };
 
 const UP = { x: 0, y: 1, z: 0 };
@@ -35,6 +37,16 @@ function ring(r, y, n = 10) {
     out.push(Math.cos(a) * r, y, Math.sin(a) * r);
   }
   return out;
+}
+
+/** Turn a vector by a rotation. */
+function rotate(q, x, y, z) {
+  const tx = 2 * (q.y * z - q.z * y), ty = 2 * (q.z * x - q.x * z), tz = 2 * (q.x * y - q.y * x);
+  return {
+    x: x + q.w * tx + q.y * tz - q.z * ty,
+    y: y + q.w * ty + q.z * tx - q.x * tz,
+    z: z + q.w * tz + q.x * ty - q.y * tx,
+  };
 }
 
 export function upOf(q) {
@@ -67,10 +79,10 @@ export class Cone {
     // The base edge is rounded so it rides over the seams between floor slabs.
     const e = 0.035;
     const hull = (pts) => RAPIER.ColliderDesc.convexHull(new Float32Array(pts));
-    const { baseR, baseH, botR, topR, height } = profile;
+    const { baseR, baseH, botR, topR, height, sides } = profile;
     this.colliders = [
-      make(RAPIER.ColliderDesc.roundConvexHull(new Float32Array([...ring(baseR - e, e), ...ring(baseR - e, baseH)]), e), 60),
-      make(hull([...ring(botR, baseH), ...ring(topR, height)]), 6),
+      make(RAPIER.ColliderDesc.roundConvexHull(new Float32Array([...ring(baseR - e, e, sides), ...ring(baseR - e, baseH, sides)]), e), 60),
+      make(hull([...ring(botR, baseH, sides), ...ring(topR, height, sides)]), 6),
     ];
     this.reset(spawn);
   }
@@ -108,6 +120,8 @@ export class Cone {
     this.edgeTime = 0;
     this.toppling = false;  // went over an edge, and will not right itself until it lands
     this.launched = false;  // off the ground with its speed already settled
+    this.heaveWait = 0;     // three-sided only: rest between lurches
+    this.heave = null;      // three-sided only: the edge it is heaving itself over
   }
 
   /** Walking speed for the current momentum. */
@@ -137,6 +151,7 @@ export class Cone {
     this.dragging = false;
     this.toppling = false;
     this.edgeTime = 0;
+    this.heave = null;
     this.launched = true;
     this.prevVel = { x: vx, y: vy, z: vz };
   }
@@ -258,7 +273,12 @@ export class Cone {
     const lying = Math.abs(u.y) < 0.6 && !upright;
     const rolling = !upright && !!ground && (lying || sloped || mag > 0.05);
     // Grip on the edge makes it pivot there instead of sliding off flat.
-    for (const c of this.colliders) c.setFriction(teeter ? 0.7 : upright ? 0.02 : rolling ? 0.08 : 0.7);
+    // Three sides pivot on an edge, which needs grip; hauling it along needs little.
+    const lurching = this.profile.sides === 3 && !upright && !this.dragging;
+    for (const c of this.colliders) c.setFriction(teeter ? 0.7 : upright ? 0.02 : lurching ? 1.4 : rolling ? 0.08 : 0.7);
+
+    // A lurch that is interrupted, say by going over a ledge, is forgotten.
+    if (!this.grounded || !lying || teeter || this.dragging || env.ride) this.heave = null;
 
     let vx = v.x, vy = v.y, vz = v.z;
     const jumpPressed = input.jump && !this.jumpWas;
@@ -311,8 +331,13 @@ export class Cone {
         vy = surf.vel.y;
       }
     } else if (this.grounded && lying && !teeter) {
-      this.roll(dt, dir, mag, u, ground.normal, surf, { vx, vz });
-      ({ x: vx, z: vz } = this.rolled);
+      if (this.profile.sides === 3 && !this.dragging) {
+        this.lurch(dt, dir, mag, u, ground.normal);
+        ({ x: vx, y: vy, z: vz } = this.rolled);
+      } else {
+        this.roll(dt, dir, mag, u, ground.normal, surf, { vx, vz });
+        ({ x: vx, z: vz } = this.rolled);
+      }
     } else if (this.grounded && !teeter) {
       // Toppling or staggered: it can be nudged, and gravity has opinions about slopes.
       if (mag > 0.05) approach(dir.x * 3.2, dir.z * 3.2, 9 * surf.traction);
@@ -459,8 +484,10 @@ export class Cone {
       this.swing += (stiffness * stiffness * turn - damping * this.swing) * dt;
       yaw = this.swing;
       // Swinging is still rolling, so the cone travels along its arc as it does.
-      const arc = -this.swing * circle;
-      spin = -arc / girth;
+      // Three sides cannot: they lie on a face and slew round.
+      const flat3 = this.profile.sides === 3;
+      const arc = flat3 ? 0 : -this.swing * circle;
+      spin = flat3 ? this.faceDown(u, n).roll * 8 : -arc / girth;
       let speed = 0;
       if (pushing) {
         this.haul += dt * 7;
@@ -504,6 +531,78 @@ export class Cone {
     this.rolled = { x: surf.vel.x + rx, z: surf.vel.z + rz };
   }
 
+  /**
+   * Which face of a three-sided cone is underneath: how squarely (1 is flat), and
+   * the angle about its length that would bring it flat.
+   */
+  faceDown(u, n = UP) {
+    const q = this.body.rotation();
+    let best = { square: -2, roll: 0, index: 0 };
+    for (let i = 0; i < 3; i++) {
+      const a = ((i + 0.5) / 3) * Math.PI * 2; // the middle of a face, on the cone itself
+      const m = rotate(q, Math.cos(a), 0, Math.sin(a));
+      const square = -(m.x * n.x + m.y * n.y + m.z * n.z);
+      if (square <= best.square) continue;
+      // cross(m, into the ground), measured along the cone's length
+      const cx = m.z * n.y - m.y * n.z, cy = m.x * n.z - m.z * n.x, cz = m.y * n.x - m.x * n.y;
+      best = { square, roll: cx * u.x + cy * u.y + cz * u.z, index: i };
+    }
+    return best;
+  }
+
+  /**
+   * Three sides do not roll: pushed, the cone heaves itself up over one edge,
+   * drops onto the next face, gathers itself and heaves again. The taper walks it
+   * round in the same kind of arc as the others, in steps.
+   */
+  lurch(dt, dir, mag, u, n) {
+    const flat = Math.hypot(u.x, u.z);
+    const tip = { x: u.x / flat, z: u.z / flat };
+    const t = { x: tip.z, z: -tip.x };
+    const v = this.body.linvel();
+    const w = this.body.angvel();
+    this.rolled = { x: v.x, y: v.y, z: v.z };
+    this.swing = 0;
+    const face = this.faceDown(u, n);
+    const resting = face.square > 0.93 && Math.hypot(w.x, w.y, w.z) < 2;
+    if (!resting) this.heaveWait = TUNE.lurchRest;
+    else this.heaveWait = Math.max(0, this.heaveWait - dt);
+
+    let heave = this.heave;
+    // Past the balance point the next face is the lower one: let gravity finish it.
+    if (heave && (face.index !== heave.face || (heave.left -= dt) <= 0)) heave = this.heave = null;
+
+    if (!heave) {
+      if (mag <= 0.05) return;
+      const turn = Math.atan2(tip.x * dir.z - tip.z * dir.x, -(tip.x * dir.x + tip.z * dir.z));
+      // Foot in front and lying flat: stop lurching and haul.
+      if (Math.abs(turn) < 0.35 && face.square > 0.9) {
+        this.dragging = true;
+        return;
+      }
+      if (Math.abs(turn) < 2.8) this.rollSign = turn > 0 ? -1 : 1;
+      if (!resting || this.heaveWait > 0) return;
+      const com = this.body.worldCom();
+      const hit = this.below(com.x, com.y, com.z, 1);
+      if (!hit) return;
+      const h = hit.timeOfImpact, a = h * Math.sqrt(3); // centre to edge, for an equal-sided face
+      const s = this.rollSign;
+      heave = this.heave = {
+        face: face.index, sign: s, left: 0.6, rate: TUNE.lurch * (0.6 + 0.4 * mag),
+        pivot: { x: com.x + s * t.x * a, y: com.y - h, z: com.z + s * t.z * a }, // the leading edge
+      };
+      this.lurched = true;
+    }
+
+    // Turn about the leading edge, carrying the weight up and over it.
+    const { sign, rate, pivot } = heave;
+    const ox = -sign * tip.x * rate, oz = -sign * tip.z * rate;
+    const com = this.body.worldCom();
+    const rx = com.x - pivot.x, ry = com.y - pivot.y, rz = com.z - pivot.z;
+    this.body.setAngvel({ x: ox, y: w.y, z: oz }, true);
+    this.rolled = { x: -oz * ry, y: oz * rx - ox * rz, z: ox * ry };
+  }
+
   /** Down on its side: snap back upright with an undignified little leap. */
   flipUp(u, env) {
     const b = this.body;
@@ -515,6 +614,8 @@ export class Cone {
     const v = b.linvel();
     b.setLinvel({ x: v.x * 0.4, y: 4.6, z: v.z * 0.4 }, true);
     b.setAngvel({ x: (ax / len) * rate, y: 0, z: (az / len) * rate }, true);
+    this.heave = null;
+    this.dragging = false;
     this.righting = 0.65;
     this.stagger = 0;
     this.flopped = false;

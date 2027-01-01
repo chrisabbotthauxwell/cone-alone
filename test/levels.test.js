@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/sim.js';
 import { LEVELS, loadLevel } from '../src/levels/index.js';
-import { PROFILES } from '../src/sim/profiles.js';
+import { CHOOSABLE } from '../src/sim/profiles.js';
 import { Bot } from './bot.js';
 import { routes } from './routes.js';
 import './helpers.js';
@@ -22,7 +22,7 @@ export function playthrough(index, cone) {
   return { ok: sim.done, sim, bot, failed: 'goal not reached' };
 }
 
-for (const cone of Object.keys(PROFILES)) {
+for (const { id: cone } of CHOOSABLE) {
   LEVELS.forEach((level, i) => {
     test(`a player can finish ${level.title} as the ${cone} cone`, () => {
       const r = playthrough(i, cone);
