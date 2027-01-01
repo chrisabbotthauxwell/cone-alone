@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cone Alone</title>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="top">
+      <span id="district" class="chip"></span>
+      <span class="chip amber" id="clock"></span>
+      <span class="chip" id="tapes"></span>
+    </div>
+    <div id="card"><h2></h2><p></p></div>
+    <div id="toast"></div>
+    <div id="hint"></div>
+    <div id="status"></div>
+    <div id="charge"><i></i></div>
+  </div>
+
+  <div id="touch">
+    <div class="stick"><i></i></div>
+    <div class="buttons">
+      <button data-k="ding">Ding</button>
+      <button data-k="flop">Flop</button>
+      <button data-k="reset">Reset</button>
+      <button data-k="jump" class="hop">Hop</button>
+    </div>
+  </div>
+
+  <section id="title" class="screen">
+    <h1>CONE<br>ALONE</h1>
+    <p class="tag">No arms. No legs. No face. Find your crew before the night shift ends.</p>
+    <div class="row">
+      <button id="new" class="primary">Start the shift</button>
+      <button id="continue">Continue</button>
+    </div>
+    <div id="districts"></div>
+    <p class="keys"><b>WASD</b> wobble · <b>Space</b> hold to hop higher · <b>C</b> flop and roll · <b>E</b> ding · <b>R</b> reset · <b>drag</b> to look · gamepad works too</p>
+  </section>
+
+  <section id="intro" class="screen">
+    <p id="caption"></p>
+    <button id="skip">Skip (Enter)</button>
+  </section>
+
+  <section id="pause" class="screen dim">
+    <h2>Taking a breather</h2>
+    <div class="col">
+      <button id="resume" class="primary">Resume</button>
+      <button id="restart">Restart district</button>
+      <button id="mute">Sound: on</button>
+      <button id="quit">Quit to title</button>
+    </div>
+  </section>
+
+  <section id="complete" class="screen dim">
+    <h2></h2>
+    <p></p>
+    <div class="row">
+      <button id="next" class="primary">Onwards</button>
+      <button id="again">Replay district</button>
+    </div>
+  </section>
+
+  <section id="ending" class="screen">
+    <h2></h2>
+    <p></p>
+    <p id="stats"></p>
+    <button id="home" class="primary">Back to title</button>
+  </section>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

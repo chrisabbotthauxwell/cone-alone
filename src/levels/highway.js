@@ -1,5 +1,5 @@
 // District 5: almost midnight. Crosswinds, roadworks gaps, one last crossing, and the crew.
-import { box, ground, ramp, bounds } from './util.js';
+import { box, ground, ramp, bounds, land } from './util.js';
 
 const lane = (z, dir, speed, phase) => ({
   type: 'lane', z, y: 1.5, from: -36 * dir, to: 36 * dir, speed, kind: 'truck', count: 3, phase,
@@ -51,6 +51,7 @@ export default {
     { p: [0, 1.5, -66], r: 3, text: 'There they are. Your crew.' },
   ],
   decor: [
+    land(-90, 90, 40, -140, -20, 0x111427),
     { kind: 'crosswalk', p: [0, 1.52, -48], s: [5.4, 10] },
     { kind: 'stopspot', p: [0, 1.52, -41.8], s: [2.6, 1.8] },
     { kind: 'lamp', p: [-3.6, 0, -1] }, { kind: 'lamp', p: [3.6, 0, -21] }, { kind: 'lamp', p: [-3.6, 1.5, -40] },

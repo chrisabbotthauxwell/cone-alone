@@ -1,21 +1,35 @@
 # 3. Art, audio and polish
 
-Status: **in progress**.
+Status: **done**, merged in PR 4.
 
 ## Renderer (`src/render/`)
-- [ ] Procedural weathered textures (asphalt, brick, tiles, worn reflective tape)
-- [ ] Sky gradient and lighting per district, golden hour to midnight
-- [ ] Cone model with stripes, squash and stretch, waddle
-- [ ] Meshes for every solid, entity, zone and decor kind used in `src/levels/`
-- [ ] Particles, bloom on lamps and amber beacons
+- [x] Procedural weathered textures (asphalt, brick, tiles, worn reflective tape)
+- [x] Sky gradient and lighting per district, golden hour to midnight
+- [x] Cone model with stripes, squash and stretch, waddle
+- [x] Meshes for every solid, entity, zone and decor kind used in `src/levels/`
+- [x] Particles, bloom on lamps and amber beacons
 
 ## Shell (`src/`)
-- [ ] Keyboard, mouse camera, gamepad, touch
-- [ ] Procedural audio: acoustic pluck + warm pad music, Foley, ding
-- [ ] Title, intro (knocked into the pickup), HUD with night-shift clock,
+- [x] Keyboard, mouse camera, gamepad, touch
+- [x] Procedural audio: acoustic pluck + warm pad music, Foley, ding
+- [x] Title, intro (knocked into the pickup), HUD with night-shift clock,
       district cards, pause, ending
 
 ## Ship
-- [ ] Single-file build (`vite-plugin-singlefile`)
-- [ ] Playwright smoke test and screenshots of every district, then fix what looks wrong
-- [ ] README with controls and how to run
+- [x] Single-file build (`vite-plugin-singlefile`)
+- [x] Playwright smoke test and screenshots of every district, then fix what looks wrong
+- [x] README with controls and how to run
+
+## Checked
+- `tools/shots.mjs`: no page errors; all five cleared screens and the ending
+  are reached; keyboard moves the cone; phone layout.
+- `test/mechanics.test.js`: Roomba, bus ride, cleaner, disguise, wind.
+
+## Not checked
+- Audio has not been heard (headless browser).
+- Gamepad and real touch input have not been tried on hardware.
+- Tapes the bots do not pass over were placed by geometry, not collected in a test.
+- Frame rate on a real GPU.
+
+## Next, if wanted
+- A human playtest for feel and difficulty, then tune `TUNE` in `src/sim/cone.js`.

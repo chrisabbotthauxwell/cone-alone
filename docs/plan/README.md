@@ -7,7 +7,7 @@ Source brief: "Cone Alone: One-Page Game Pitch"
 | --- | --- | --- |
 | 1. Physics and scaffold | [01-physics.md](01-physics.md) | Merged (PR 1) |
 | 2. Districts and mechanics | [02-districts.md](02-districts.md) | Merged (PR 2) |
-| 3. Art, audio and polish | [03-art-audio-polish.md](03-art-audio-polish.md) | In progress |
+| 3. Art, audio and polish | [03-art-audio-polish.md](03-art-audio-polish.md) | Merged (PR 4) |
 
 ## How we work
 

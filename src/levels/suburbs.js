@@ -1,5 +1,8 @@
 // District 1: golden hour. Teaches walk, hop, charged hop, flop, ding, and the skateboard.
-import { box, ground, ramp, bounds } from './util.js';
+import { box, ground, ramp, bounds, land } from './util.js';
+
+const verge = 0x4c7038;
+const slope = (x0, x1) => ({ ...ramp(x0, x1, -40, -0.04, -56, -3.04, 'grass'), kind: 'slab', color: verge });
 
 const lawn = (z, path) => ({ type: 'mover', kind: 'mower', r: 0.55, h: 0.6, speed: 2.4, hazard: true, path: [[-path, 0, z], [path, 0, z]], wait: 0.5 });
 
@@ -52,6 +55,9 @@ export default {
     { p: [0, 0, -37], r: 2, text: 'A skateboard! Walk onto it. SPACE hops off.' },
   ],
   decor: [
+    land(-45, -6, 30, -40, -0.04, verge), land(6, 45, 30, -40, -0.04, verge), land(-6, 6, 30, 4, -0.04, verge),
+    slope(-45, -6), slope(6, 45),
+    land(-45, -6, -56, -110, -3.04, verge), land(6, 45, -56, -110, -3.04, verge), land(-6, 6, -70, -110, -3.04, verge),
     { kind: 'house', p: [-11, 0, -4], color: 0xe8c9a0 },
     { kind: 'house', p: [11, 0, -10], color: 0xb7cbb8, ry: Math.PI },
     { kind: 'house', p: [-11, 0, -20], color: 0xd9a7a0 },
