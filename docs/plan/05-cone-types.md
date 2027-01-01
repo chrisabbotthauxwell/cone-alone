@@ -61,7 +61,9 @@ the classic, and sliders for the lurch. The main game does not offer the cone.
   it onto the next face, rests and goes again. About 25 degrees of turn each
   time, so three lurches from side-on to foot-first, then it drags lying flat.
 - `lurch` (heave speed) and `lurchRest` are the two numbers to tune.
-- It has not been tried in the districts, and no route covers it.
+- The scripted player, using the classic's routes, finishes four districts with it
+  upright. It fails in the Suburbs, lining up for the garage door after the hop
+  over the boxes. Not looked into. No person has played it in a district.
 
 ## Not checked
 - Whether the safety cone feels good to play, and whether highway gusts are now
