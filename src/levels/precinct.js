@@ -1,5 +1,5 @@
 // District 2: dusk. Slick floors, cafe crowds, a watchful cleaner, and escalators.
-import { box, ground, ramp, bounds } from './util.js';
+import { box, ground, ramp, bounds, land } from './util.js';
 
 const escalatorSpeed = 1.8;
 const rise = 3.2, run = 8;
@@ -58,6 +58,12 @@ export default {
     { p: [0, 3.2, -50], r: 3.5, text: 'Mind the fountain. You float very poorly. Take a run-up.' },
   ],
   decor: [
+    // The rest of the mall: floor and walls, so the arcade is not floating in the sky.
+    land(-40, 40, 30, -110, -1.3, 0x4a3f58),
+    { kind: 'slab', p: [-17, 3, -34], s: [1, 10, 100], color: 0x6e5f80 },
+    { kind: 'slab', p: [17, 3, -34], s: [1, 10, 100], color: 0x6e5f80 },
+    { kind: 'slab', p: [0, 3, -82], s: [34, 10, 1], color: 0x5a4d6e },
+    land(-16.5, -6, 4, -40, -0.03, 0x9a8c7a), land(6, 16.5, 4, -40, -0.03, 0x9a8c7a),
     { kind: 'shop', p: [-8, 0, -8], name: 'BEAN & GONE', color: 0xd98c5f },
     { kind: 'shop', p: [8, 0, -8], name: 'SOCK WORLD', color: 0x7fa7c9, ry: Math.PI },
     { kind: 'shop', p: [-8, 0, -28], name: 'PHONES 4 FOLK', color: 0x9cc48a },

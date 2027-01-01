@@ -229,6 +229,12 @@ export class Sim {
       }
     }
 
+    const under = cone.ground && this.surface(cone.ground.handle).entity;
+    if (!this.lucky && under?.kind === 'bus' && cone.upright && Math.abs(under.vel.x) > 2) {
+      this.lucky = true;
+      this.emit('pureluck');
+    }
+
     for (const t of this.tapes) {
       if (!t.got && Math.hypot(p.x - t.p[0], p.y - t.p[1], p.z - t.p[2]) < 0.75) {
         t.got = true;

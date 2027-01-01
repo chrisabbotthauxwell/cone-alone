@@ -1,3 +1,65 @@
 # Cone Alone
 
-A physics platformer about a traffic cone finding its way back to its road crew.
+A physics platformer about a traffic cone that fell into a pickup truck and has
+to get back to its road crew before the night shift ends. Built from a one-page
+game pitch.
+
+## Play
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Or `npm run build` and open `dist/index.html`: the whole game is that one file.
+
+## Controls
+
+| | Keyboard | Gamepad |
+| --- | --- | --- |
+| Wobble | WASD / arrows | left stick |
+| Hop (hold to go higher) | Space | A |
+| Flop and roll | C / Shift | B |
+| Ding | E / F | X |
+| Back to checkpoint | R | Y |
+| Look | drag the mouse | right stick |
+| Pause / mute | Esc / M | Start |
+
+Touch screens get an on-screen stick and buttons.
+
+## What is in it
+
+- Five districts from golden hour to midnight, with a short intro and an ending.
+- Momentum wobble, charged and "perfect" hops, flop-and-roll, self-righting.
+- Stand still to stop traffic; wear another cone as a disguise; ride a
+  skateboard, a Roomba or a bus; glide with a trapped pigeon; ding at dogs.
+- Three strips of reflective tape to find in each district.
+- All art and audio generated in code.
+
+## Working on it
+
+```bash
+npm test
+```
+
+runs the physics and mechanics tests and a scripted playthrough of every
+district. After a build, `node tools/shots.mjs` boots the game in headless
+Chromium, fails on any page error and saves screenshots to `shots/`.
+
+```
+src/sim/      headless simulation (physics, cone, hazards, NPCs)
+src/levels/   the five districts as plain data
+src/render/   three.js scene, models, painted textures, intro
+docs/plan/    build plan and decisions
+```
+
+## Limits
+
+- Browser only: no console builds, though gamepads work.
+- The districts are short. The scripted player spends 25-40 seconds in each;
+  a person exploring will take a few minutes.
+- Difficulty and feel have been tuned by test and screenshot, not yet by a
+  person playing it.

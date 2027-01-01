@@ -1,0 +1,93 @@
+// Browser smoke test: boots the built game, fails on any page error, and saves screenshots.
+//   npm run build && node tools/shots.mjs [outDir] [districtNumber...]
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+let playwright;
+try { playwright = require('playwright'); } catch { playwright = require(process.env.PLAYWRIGHT_PATH || '/opt/node22/lib/node_modules/playwright'); }
+
+const out = process.argv[2] || 'shots';
+const only = process.argv.slice(3).map(Number);
+mkdirSync(out, { recursive: true });
+
+const SPOTS = [
+  [[0, 0, 0], [0, 0, -15.5], [0, 0, -31.5], [0, 0, -38.2]],
+  [[0, 0, -1], [0, 0, -15], [0, 0, -25], [0, 3.2, -50]],
+  [[0, 0, -5], [0, 0, -24], [0, 0, -36], [0, 0, -54]],
+  [[0, 0, -1], [0, 0, -20], [0, 3.3, -32], [0, 6.6, -43]],
+  [[0, 0, -2], [0, 0, -20], [0, 1.5, -40], [0, 1.5, -66]],
+];
+
+const browser = await playwright.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => {
+  const noise = m.text().includes('GL Driver Message');
+  if (!noise && (m.type() === 'error' || m.type() === 'warning')) errors.push(m.text());
+});
+await page.goto(new URL('../dist/index.html', import.meta.url).href);
+await page.waitForFunction(() => window.__coneAlone, null, { timeout: 60000 });
+const snap = async (name, wait = 1200) => { await page.waitForTimeout(wait); await page.screenshot({ path: `${out}/${name}.png` }); };
+
+if (!only.length) {
+  await snap('0-title');
+  await page.click('#new');
+  await snap('0-intro-a', 3800);
+  await snap('0-intro-b', 2600);
+
+  // A real keyboard drive: the cone has to move and hop.
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(800);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(2500);
+  await page.keyboard.up('w');
+  const z = await page.evaluate(() => window.__coneAlone.sim.cone.pos.z);
+  if (!(z < -1.5)) errors.push(`keyboard did not move the cone (z=${z})`);
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('Space');
+  await snap('0-hop', 250);
+}
+
+for (const [i, spots] of SPOTS.entries()) {
+  if (only.length && !only.includes(i + 1)) continue;
+  for (const [j, p] of spots.entries()) {
+    await page.evaluate(({ i, p, fresh }) => {
+      const game = window.__coneAlone;
+      if (fresh) game.startLevel(i);
+      game.sim.cone.reset(p);
+      game.view.snapCamera = true;
+    }, { i, p, fresh: j === 0 });
+    await snap(`${i + 1}-${j}`, j === 0 ? 3800 : 1500);
+  }
+}
+
+if (!only.length) {
+  // Finish every district by walking the last metre, through to the ending screen.
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate((i) => {
+      const game = window.__coneAlone;
+      game.startLevel(i);
+      const [x, y, z] = game.sim.level.goal;
+      game.sim.cone.reset([x, y, z + 2]);
+    }, i);
+    await page.waitForTimeout(600);
+    await page.keyboard.down('w');
+    const want = i === 4 ? 'ending' : 'complete';
+    const reached = await page.waitForFunction((m) => window.__coneAlone.mode === m, want, { timeout: 20000 }).then(() => true, () => false);
+    await page.keyboard.up('w');
+    if (!reached) errors.push(`district ${i + 1} never reached the ${want} screen`);
+    if (i === 0 || i === 4) await snap(`6-${want}`);
+  }
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.evaluate(() => window.__coneAlone.startLevel(0));
+  await page.evaluate(() => document.body.classList.add('touch'));
+  await snap('7-phone', 3800);
+}
+
+await browser.close();
+if (errors.length) { console.error([...new Set(errors)].join('\n')); process.exit(1); }
+console.log('no page errors');
