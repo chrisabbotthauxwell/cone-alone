@@ -262,6 +262,8 @@ export class View {
     const p = sim.cone.pos;
     this.focus.set(p.x, p.y, p.z);
     this.snapCamera = true;
+    this.previous = null;
+    this.alpha = 1;
   }
 
   makeEntity(e) {
@@ -370,11 +372,18 @@ export class View {
 
   update(dt, t) {
     const sim = this.sim, cone = sim.cone;
-    const p = cone.pos, q = cone.rot, v = cone.vel;
+    const v = cone.vel;
     const speed = Math.hypot(v.x, v.z);
 
-    this.cone.position.set(p.x, p.y, p.z);
-    this.cone.quaternion.set(q.x, q.y, q.z, q.w);
+    // Blend the last two physics steps so high-refresh screens do not judder.
+    this.cone.position.copy(cone.pos);
+    this.cone.quaternion.copy(cone.rot);
+    const was = this.previous;
+    if (was && this.cone.position.distanceTo(was.position) < 1) {
+      this.cone.position.lerp(was.position, 1 - this.alpha);
+      this.cone.quaternion.slerp(was.quaternion, 1 - this.alpha);
+    }
+    const p = this.cone.position;
     const w = this.waddle;
     const walking = cone.grounded && cone.upright && !sim.ride;
     this.phase += dt * (6 + speed * 1.6);
@@ -455,8 +464,16 @@ export class View {
     this.updateCamera(dt);
   }
 
+  /** Call before each physics step. */
+  remember() {
+    const c = this.sim.cone;
+    this.previous ??= { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
+    this.previous.position.copy(c.pos);
+    this.previous.quaternion.copy(c.rot);
+  }
+
   updateCamera(dt) {
-    const p = this.sim.cone.pos;
+    const p = this.cone.position;
     const k = this.snapCamera ? 1 : Math.min(1, dt * 7);
     this.snapCamera = false;
     this.focus.x += (p.x - this.focus.x) * k;
