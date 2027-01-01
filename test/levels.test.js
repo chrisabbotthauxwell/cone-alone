@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/sim.js';
 import { LEVELS, loadLevel } from '../src/levels/index.js';
+import { PROFILES } from '../src/sim/profiles.js';
 import { Bot } from './bot.js';
 import { routes } from './routes.js';
 import './helpers.js';
 
-export function playthrough(index) {
-  const sim = new Sim(loadLevel(index));
+export function playthrough(index, cone) {
+  const sim = new Sim(loadLevel(index), { cone });
   const bot = new Bot(sim);
   bot.wait(0.4);
   for (const [name, leg] of routes[sim.level.id]) {
@@ -21,10 +22,12 @@ export function playthrough(index) {
   return { ok: sim.done, sim, bot, failed: 'goal not reached' };
 }
 
-LEVELS.forEach((level, i) => {
-  test(`a player can finish ${level.title}`, () => {
-    const r = playthrough(i);
-    assert.ok(r.ok, r.failed);
-    assert.equal(r.sim.respawns, 0);
+for (const cone of Object.keys(PROFILES)) {
+  LEVELS.forEach((level, i) => {
+    test(`a player can finish ${level.title} as the ${cone} cone`, () => {
+      const r = playthrough(i, cone);
+      assert.ok(r.ok, r.failed);
+      assert.equal(r.sim.respawns, 0);
+    });
   });
-});
+}

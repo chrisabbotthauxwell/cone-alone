@@ -34,7 +34,17 @@ const snap = async (name, wait = 1200) => { await page.waitForTimeout(wait); awa
 
 if (!only.length) {
   await snap('0-title');
+  // The cone select: the pick is saved, shown on the title screen, and used in play.
+  await page.click('#cone');
+  await snap('0-choose');
+  await page.keyboard.press('Escape');
+  if (await page.evaluate(() => window.__coneAlone.mode) !== 'title') errors.push('Esc did not leave the cone select');
+  await page.click('#cone');
+  await page.click('[data-cone="safety"]');
+  const label = await page.locator('#cone').textContent();
+  if (label !== 'Cone: Safety') errors.push(`title shows "${label}" after picking the safety cone`);
   await page.click('#new');
+  await page.click('[data-cone="safety"]');
   await snap('0-intro-a', 3800);
   await snap('0-intro-b', 2600);
 
@@ -44,6 +54,8 @@ if (!only.length) {
   await page.keyboard.down('w');
   await page.waitForTimeout(2500);
   await page.keyboard.up('w');
+  const used = await page.evaluate(() => window.__coneAlone.sim.cone.profile.id);
+  if (used !== 'safety') errors.push(`playing as ${used}, not the safety cone`);
   const z = await page.evaluate(() => window.__coneAlone.sim.cone.pos.z);
   if (!(z < -1.5)) errors.push(`keyboard did not move the cone (z=${z})`);
   await page.keyboard.down('Space');
@@ -125,6 +137,11 @@ if (!only.length) {
   await page.evaluate(() => window.__coneAlone.startLevel(0));
   await page.evaluate(() => document.body.classList.add('touch'));
   await snap('7-phone', 3800);
+  await page.evaluate(() => window.__coneAlone.startLevel(0));
+  await page.keyboard.press('p');
+  await page.click('#quit');
+  await page.click('#cone');
+  await snap('7-phone-choose');
 }
 
 await browser.close();

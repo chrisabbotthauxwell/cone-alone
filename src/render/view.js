@@ -245,7 +245,7 @@ export class View {
 
     // The hero: an outer group follows physics, an inner one adds the waddle.
     this.cone = new THREE.Group();
-    this.waddle = M.coneModel();
+    this.waddle = M.coneModel(sim.cone.profile.id);
     this.cone.add(this.waddle);
     scene.add(this.cone);
     this.extraCones = [];
@@ -254,6 +254,7 @@ export class View {
     scene.add(this.pigeonRider);
     this.blob = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false }));
     this.blob.rotation.x = -Math.PI / 2;
+    this.blob.scale.setScalar(sim.cone.profile.size);
     scene.add(this.blob);
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.02, 6, 48), new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
@@ -447,10 +448,11 @@ export class View {
     w.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
     w.position.y = (sim.ride ? 0.16 : 0) + Math.abs(sway) * 0.18;
 
+    const { size, height } = cone.profile;
     while (this.extraCones.length < sim.stacks) {
-      const extra = M.coneModel();
-      extra.position.y = 0.2 * (this.extraCones.length + 1);
-      extra.scale.setScalar(0.96);
+      const extra = M.coneModel(); // a plain orange one, cut to fit
+      extra.position.y = 0.2 * size * (this.extraCones.length + 1);
+      extra.scale.setScalar(0.96 * size);
       w.add(extra);
       this.extraCones.push(extra);
     }
@@ -458,7 +460,7 @@ export class View {
 
     this.pigeonRider.visible = sim.glide > 0;
     if (sim.glide > 0) {
-      this.pigeonRider.position.set(p.x, p.y + 0.95 + sim.stacks * 0.2, p.z);
+      this.pigeonRider.position.set(p.x, p.y + height + 0.03 + sim.stacks * 0.2 * size, p.z);
       this.pigeonRider.rotation.y = Math.atan2(h.x, h.z);
       const flap = Math.sin(t * (sim.gliding ? 28 : 7)) * (sim.gliding ? 0.9 : 0.25);
       this.pigeonRider.userData.wings.forEach((wing, i) => { wing.rotation.z = (i ? 1 : -1) * flap; });

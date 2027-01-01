@@ -3,7 +3,8 @@ import './style.css';
 import { Sim, initPhysics, STEP } from './sim/sim.js';
 import { LEVELS, loadLevel } from './levels/index.js';
 import { View } from './render/view.js';
-import { buildIntro, INTRO_LENGTH } from './render/intro.js';
+import { buildIntro, buildSelect, INTRO_LENGTH } from './render/intro.js';
+import { PROFILES, profileFor } from './sim/profiles.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { createTuner } from './tune.js';
@@ -13,7 +14,7 @@ const SAVE = 'cone-alone-v1';
 const SHIFT_SECONDS_PER_MINUTE = 1.5; // 6 PM to midnight is nine minutes of play
 
 const save = (() => {
-  const fresh = { unlocked: 0, seconds: 0, tapes: {}, luck: false };
+  const fresh = { unlocked: 0, seconds: 0, tapes: {}, luck: false, cone: 'classic' };
   try { return { ...fresh, ...JSON.parse(localStorage.getItem(SAVE)) }; } catch { return fresh; }
 })();
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch { /* private mode */ } };
@@ -38,6 +39,8 @@ let mode = 'title';
 let sim = null;
 let index = 0;
 let intro = null;
+let select = null;
+let leaveChoose = null; // what Back does on the cone select
 let introT = 0;
 let hintTimer = 0;
 let toastTimer = 0;
@@ -76,7 +79,7 @@ function hint(message) {
 function startLevel(i) {
   sim?.dispose();
   index = i;
-  sim = new Sim(loadLevel(i));
+  sim = new Sim(loadLevel(i), { cone: save.cone });
   view.load(sim);
   audio.setSong(sim.level.sky);
   mode = 'playing';
@@ -93,7 +96,7 @@ function startLevel(i) {
 function startIntro() {
   sim?.dispose();
   sim = null;
-  intro = buildIntro(view);
+  intro = buildIntro(view, save.cone);
   introT = 0;
   mode = 'intro';
   audio.setSong('golden');
@@ -102,7 +105,7 @@ function startIntro() {
 
 function title() {
   mode = 'title';
-  intro = buildIntro(view);
+  intro = buildIntro(view, save.cone);
   intro.update(0);
   show('title');
   const list = $('#districts');
@@ -115,6 +118,31 @@ function title() {
     return b;
   }));
   $('#continue').hidden = save.unlocked === 0;
+  $('#cone').textContent = `Cone: ${profileFor(save.cone).name}`;
+}
+
+/** Pick a cone, then carry on with `then`. */
+function chooseCone(then) {
+  mode = 'choose';
+  leaveChoose = title;
+  select = buildSelect(view, Object.keys(PROFILES));
+  const current = profileFor(save.cone).id;
+  const cards = Object.values(PROFILES).map((profile) => {
+    const b = document.createElement('button');
+    b.className = profile.id === current ? 'card chosen' : 'card';
+    b.dataset.cone = profile.id;
+    const name = document.createElement('b'), blurb = document.createElement('span');
+    name.textContent = profile.name;
+    blurb.textContent = profile.blurb;
+    b.append(name, blurb);
+    b.onfocus = b.onpointerenter = () => select.highlight(profile.id);
+    b.onclick = () => { audio.start(); save.cone = profile.id; persist(); then(); };
+    return b;
+  });
+  $('#cones').replaceChildren(...cards);
+  select.highlight(current);
+  show('choose');
+  cards.find((b) => b.dataset.cone === current).focus();
 }
 
 function complete() {
@@ -160,7 +188,10 @@ const tuner = createTuner($('#tune'), (open) => {
 });
 const input = new Input(canvas, { onPause: (on = mode === 'playing') => pause(on), onMute: toggleMute, onTune: () => tuner.toggle() });
 
-$('#new').onclick = () => { audio.start(); Object.assign(save, { seconds: 0, tapes: {}, luck: false }); persist(); startIntro(); };
+// Progress is only wiped once a cone is picked, so backing out costs nothing.
+$('#new').onclick = () => { audio.start(); chooseCone(() => { Object.assign(save, { seconds: 0, tapes: {}, luck: false }); persist(); startIntro(); }); };
+$('#cone').onclick = () => chooseCone(title);
+$('#back').onclick = () => leaveChoose();
 $('#continue').onclick = () => { audio.start(); startLevel(save.unlocked); };
 $('#skip').onclick = () => startLevel(0);
 $('#next').onclick = () => startLevel(index + 1);
@@ -171,7 +202,10 @@ $('#quit').onclick = title;
 $('#home').onclick = title;
 $('#mute').onclick = toggleMute;
 $('#tuning').onclick = () => { tuner.toggle(true); pause(false); };
-addEventListener('keydown', (e) => { if (mode === 'intro' && (e.code === 'Enter' || e.code === 'Escape')) startLevel(0); });
+addEventListener('keydown', (e) => {
+  if (mode === 'intro' && (e.code === 'Enter' || e.code === 'Escape')) startLevel(0);
+  else if (mode === 'choose' && e.code === 'Escape') leaveChoose();
+});
 addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
 const MESSAGES = {
@@ -224,6 +258,7 @@ function frame(now) {
     input.takeLook();
     input.read(0); // keeps the gamepad start button responsive
     input.consume();
+    if (mode === 'choose') select.update(clock);
     if (mode === 'intro') {
       introT += dt;
       intro.update(introT);

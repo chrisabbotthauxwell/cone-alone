@@ -2,6 +2,7 @@
 // origin matches the simulation entity it draws.
 import * as THREE from 'three';
 import { coneSkin, sign, windows } from './textures.js';
+import { profileFor } from '../sim/profiles.js';
 
 const mats = new Map();
 export function mat(color, props = {}) {
@@ -38,24 +39,26 @@ export const group = (...kids) => {
   return g;
 };
 
-let skin;
-export function coneModel() {
-  if (!skin) {
-    const t = coneSkin();
-    skin = {
-      shell: new THREE.MeshStandardMaterial({
-        map: t.map, roughness: 0.48, emissive: 0xffffff, emissiveMap: t.glow, emissiveIntensity: 0.22, side: THREE.DoubleSide,
-      }),
-    };
+const skins = new Map();
+/** A cone of the given profile. The outer group is left unscaled for animation to use. */
+export function coneModel(id) {
+  const { id: key, size, look } = profileFor(id);
+  if (!skins.has(key)) {
+    const t = coneSkin(look);
+    skins.set(key, new THREE.MeshStandardMaterial({
+      map: t.map, roughness: 0.48, emissive: 0xffffff, emissiveMap: t.glow, emissiveIntensity: 0.22, side: THREE.DoubleSide,
+    }));
   }
-  const base = C(0.33, 0.34, 0.08, mat(0x222226, { roughness: 0.9 }), 0, 0.04, 0, 8);
-  const collar = C(0.235, 0.25, 0.03, 0xd9551a, 0, 0.095, 0, 24);
-  const body = mesh(new THREE.CylinderGeometry(0.058, 0.22, 0.84, 28, 1, true), skin.shell, 0, 0.5, 0);
-  const lip = mesh(new THREE.TorusGeometry(0.058, 0.014, 8, 20), mat(0xd9551a), 0, 0.92, 0);
+  const base = C(0.33, 0.34, 0.08, mat(look.base, { roughness: 0.9 }), 0, 0.04, 0, 8);
+  const collar = C(0.235, 0.25, 0.03, look.collar, 0, 0.095, 0, 24);
+  const body = mesh(new THREE.CylinderGeometry(0.058, 0.22, 0.84, 28, 1, true), skins.get(key), 0, 0.5, 0);
+  const lip = mesh(new THREE.TorusGeometry(0.058, 0.014, 8, 20), mat(look.collar), 0, 0.92, 0);
   lip.rotation.x = Math.PI / 2;
   const hole = mesh(new THREE.CircleGeometry(0.052, 16), mat(0x150a05), 0, 0.915, 0, false);
   hole.rotation.x = -Math.PI / 2;
-  return group(base, collar, body, lip, hole);
+  const shape = group(base, collar, body, lip, hole);
+  shape.scale.setScalar(size);
+  return group(shape);
 }
 
 export function vehicle(kind, colorIndex) {

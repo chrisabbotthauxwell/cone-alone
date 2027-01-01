@@ -34,6 +34,8 @@ Touch screens get an on-screen stick and buttons.
 ## What is in it
 
 - Five districts from golden hour to midnight, with a short intro and an ending.
+- A choice of cone: the classic, or a small safety cone that is quicker but gets
+  thrown further by knocks and wind. It jumps no higher or further.
 - Momentum wobble, charged and "perfect" hops, flop-and-roll, self-righting.
 - Forgiving hops: a press just before landing counts, and a coiled cone springs
   off a ledge rather than losing the jump.

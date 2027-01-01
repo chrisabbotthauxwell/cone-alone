@@ -199,6 +199,7 @@ export class Sim {
       // A stacked cone is heavier, and a still, grounded cone holds on.
       let k = this.stacks > 0 ? 0.25 : 1;
       if (cone.still) k *= 0.12;
+      k *= cone.profile.knock;
       const vel = cone.vel;
       cone.body.setLinvel({ x: vel.x + z.force[0] * k * STEP, y: vel.y, z: vel.z + z.force[1] * k * STEP }, true);
       cone.prevVel = { ...cone.vel };
