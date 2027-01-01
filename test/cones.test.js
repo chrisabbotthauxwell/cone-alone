@@ -43,16 +43,18 @@ test('the safety cone is quicker on the ground', () => {
   assert.ok(speed('safety') > speed('classic') * 1.1);
 });
 
-test('but it hops no higher and no further', () => {
-  for (const runUp of [0, 0.4, 1, 2.5]) {
-    const a = leap('classic', runUp), b = leap('safety', runUp);
-    assert.ok(b.apex < a.apex + 0.03, `run-up ${runUp}: apex ${b.apex} against ${a.apex}`);
-    assert.ok(b.reach < a.reach + 0.05, `run-up ${runUp}: reach ${b.reach} against ${a.reach}`);
-  }
-  const a = perfectHop('classic'), b = perfectHop('safety');
-  assert.ok(a.perfect && b.perfect, 'the test must land the timing');
-  assert.ok(b.apex < a.apex + 0.03, `${b.apex} against ${a.apex}`);
-});
+for (const cone of ['safety', 'nowaiting']) {
+  test(`the ${cone} cone hops no higher and no further than the classic`, () => {
+    for (const runUp of [0, 0.4, 1, 2.5]) {
+      const a = leap('classic', runUp), b = leap(cone, runUp);
+      assert.ok(b.apex < a.apex + 0.03, `run-up ${runUp}: apex ${b.apex} against ${a.apex}`);
+      assert.ok(b.reach < a.reach + 0.05, `run-up ${runUp}: reach ${b.reach} against ${a.reach}`);
+    }
+    const a = perfectHop('classic'), b = perfectHop(cone);
+    assert.ok(a.perfect && b.perfect, 'the test must land the timing');
+    assert.ok(b.apex < a.apex + 0.03, `${b.apex} against ${a.apex}`);
+  });
+}
 
 test('running off a drop carries it no further', () => {
   const ledge = { spawn: [0, 3, 0], solids: [floor({ p: [0, 2.5, 0], s: [20, 1, 12] }), floor()] };
@@ -91,7 +93,6 @@ test('hazards and wind throw it further', () => {
   assert.ok(blown('safety') > blown('classic') * 1.1, `${blown('safety')} against ${blown('classic')}`);
 });
 
-// The prototype: enough to stop it rotting before it is finished.
 test('the three-sided cone lurches round foot first, then drags', () => {
   const sim = with_('nowaiting');
   run(sim, 0.05, { ...F, flop: true });

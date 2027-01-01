@@ -32,7 +32,7 @@ function street(view) {
 /** The cones side by side, close up, for picking one. */
 export function buildSelect(view, ids) {
   const { add } = street(view);
-  const cones = ids.map((id, i) => add(M.coneModel(id), (i - (ids.length - 1) / 2) * 1.25, 0, -3));
+  const cones = ids.map((id) => add(M.coneModel(id), 0, 0, -3));
   // Far enough up the road that the markings are behind the camera.
   view.camera.position.set(0, 1.25, 0.9);
   view.camera.lookAt(0, -0.05, -3);
@@ -41,7 +41,12 @@ export function buildSelect(view, ids) {
   return {
     highlight(id) { chosen = id; },
     update(t) {
+      // Close ranks on a tall, narrow screen so that none of them is cut off.
+      const spacing = Math.min(1.25, 0.4 + 0.9 * view.camera.aspect);
+      // and aim lower there, which lifts them clear of the stacked cards.
+      view.camera.lookAt(0, view.camera.aspect < 0.8 ? -0.75 : -0.05, -3);
       cones.forEach((cone, i) => {
+        cone.position.x = (i - (ids.length - 1) / 2) * spacing;
         const on = ids[i] === chosen;
         cone.rotation.set(0, t * 0.6, on ? Math.sin(t * 7) * 0.1 : 0);
         cone.position.y = on ? Math.abs(Math.sin(t * 3.5)) * 0.18 : 0;

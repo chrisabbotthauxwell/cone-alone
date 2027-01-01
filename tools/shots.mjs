@@ -37,6 +37,8 @@ if (!only.length) {
   // The cone select: the pick is saved, shown on the title screen, and used in play.
   await page.click('#cone');
   await snap('0-choose');
+  const cards = await page.locator('#cones .card').count();
+  if (cards !== 3) errors.push(`the cone select offers ${cards} cones`);
   await page.keyboard.press('Escape');
   if (await page.evaluate(() => window.__coneAlone.mode) !== 'title') errors.push('Esc did not leave the cone select');
   await page.click('#cone');
@@ -142,6 +144,27 @@ if (!only.length) {
   await page.click('#quit');
   await page.click('#cone');
   await snap('7-phone-choose');
+
+  // The three-sided cone, picked and driven from the keyboard: flop, then lurch and drag.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(() => document.body.classList.remove('touch'));
+  await page.click('[data-cone="nowaiting"]');
+  await snap('8-title-nowaiting');
+  await page.evaluate(() => window.__coneAlone.startLevel(0));
+  await page.waitForTimeout(800);
+  await page.keyboard.press('c');
+  await page.waitForTimeout(1500);
+  const where = () => page.evaluate(() => { const c = window.__coneAlone.sim.cone; return { id: c.profile.id, z: c.pos.z, dragging: c.dragging }; });
+  const before = await where();
+  await page.keyboard.down('w');
+  await snap('8-lurch', 600);
+  // Software rendering runs slow, so wait on the game rather than the clock.
+  await page.waitForFunction(() => window.__coneAlone.sim.cone.dragging, null, { timeout: 30000 }).catch(() => {});
+  const after = await where();
+  if (after.id !== 'nowaiting') errors.push(`playing as ${after.id}, not the no waiting cone`);
+  if (!(after.z < before.z - 0.5 && after.dragging)) errors.push(`the flopped no waiting cone went from z=${before.z} to ${after.z}, dragging ${after.dragging}`);
+  await snap('8-drag', 300);
+  await page.keyboard.up('w');
 }
 
 await browser.close();

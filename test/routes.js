@@ -10,7 +10,8 @@ export const routes = {
     ['cross the verge', (b) => b.walk(0, -11.6)],
     ['spring over the boxes', (b) => b.hop(0, -15.6, { charge: 1 })],
     ['line up for the door', (b) => b.walk(0, -17.6)],
-    ['roll under the garage door', (b) => b.roll(0, -19.75)],
+    // Crawl well clear before standing, or the point catches on the door.
+    ['roll under the garage door', (b) => b.roll(0, -19.9)],
     ['reach the lawn', (b) => b.walk(0, -22.3)],
     ['time the first mower', (b) => b.waitFor(() => { const m = mover(b.sim, 'mower', 0); return m.pos.x > 1.5 && m.vel.x > 0; }) && b.walk(0, -26.2, { tol: 0.5 })],
     ['time the second mower', (b) => b.waitFor(() => { const m = mover(b.sim, 'mower', 1); return m.pos.x > 1.5 && m.vel.x > 0; }) && b.walk(0, -30.4, { tol: 0.5 })],
