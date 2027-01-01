@@ -28,6 +28,7 @@ export const TUNE = {
   heaveQuick: 0.22,   // and once it has momentum
   drop: 50,           // how fast it picks up speed falling off the top, radians/s each second
   gather: 0.08,       // pause before the first heave
+  slew: 1.8,          // how fast its point is still turning as the drag starts, radians a second
 };
 
 const UP = { x: 0, y: 1, z: 0 };
@@ -578,6 +579,10 @@ export class Cone {
       // Foot in front and lying flat: stop lurching and haul.
       if (Math.abs(turn) < 0.35 && face.square > 0.9) {
         this.dragging = true;
+        // The point keeps going the way it was lurching, swings past and settles.
+        // The last heave may have taken it past already, which leaves less to add.
+        const past = Math.max(0, turn * this.rollSign);
+        this.swing = -this.rollSign * TUNE.slew * this.roll3 * Math.max(0, 1 - past / 0.35);
         return;
       }
       if (Math.abs(turn) < 2.8) {

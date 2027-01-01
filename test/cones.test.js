@@ -127,3 +127,19 @@ test('each lurch rises slower than it falls, and momentum makes the next one qui
   const length = (b) => b.up + b.down;
   assert.ok(length(beats[1]) < length(beats[0]) && length(beats[2]) < length(beats[1]), beats.map(length).join());
 });
+
+test('into the drag, the three-sided point swings past straight and settles', () => {
+  const sim = with_('nowaiting');
+  run(sim, 0.05, { ...F, flop: true });
+  run(sim, 1.2);
+  const back = { mx: 0, mz: 1 };
+  const off = []; // radians the point is off trailing straight behind the push
+  run(sim, 7, back, (s) => {
+    const q = s.cone.rot;
+    if (s.cone.dragging) off.push(Math.atan2(2 * (q.x * q.y - q.w * q.z), -2 * (q.y * q.z + q.w * q.x)));
+  });
+  const settled = Math.abs(off.at(-1));
+  const sides = [Math.max(...off), -Math.min(...off)].sort(); // either way round
+  assert.ok(sides[1] > 0.2 && sides[0] > 0.05, `swung ${sides.join(' one way, ')} the other`);
+  assert.ok(settled < 0.05, `ends ${settled} off`);
+});

@@ -62,7 +62,9 @@ the classic, and sliders for the lurch. The main game does not offer the cone.
 - Rhythm, after the owner's first playtest: slower up than down, with a heavy
   first heave and momentum after. About 0.50 s up and 0.20 s down, then 0.38 and
   0.20, then 0.22 and 0.13. Stopping loses the momentum.
-- `heaveSlow`, `heaveQuick`, `drop` and `gather` are the numbers to tune.
+- The owner likes the lurch. Into the drag the point now swings about 18 degrees
+  past straight and back, like the classic's, sliding on its face.
+- `heaveSlow`, `heaveQuick`, `drop`, `gather` and `slew` are the numbers to tune.
 - The scripted player, using the classic's routes, finishes all five districts
   with it, mostly upright. No person has played it in a district.
 
@@ -73,5 +75,5 @@ the classic, and sliders for the lurch. The main game does not offer the cone.
 ## Order, one PR each
 1. Move the cone's shape and handling into a profile. No change in behaviour. **Done** (`src/sim/profiles.js`).
 2. Safety cone and select screen. **Done.**
-3. Triangle roll spike, then a playtest. **Built. Rhythm reworked after the first playtest; awaiting the next.**
+3. Triangle roll spike, then a playtest. **Done: the owner likes the roll.**
 4. No-waiting cone, if the spike is good.
