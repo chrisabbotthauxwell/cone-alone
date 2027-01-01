@@ -30,3 +30,11 @@ Status: **done**, merged in PR 1.
 - A push picks forwards or backwards; holding it keeps going round.
 - `rollRadius` is 1.5. The shape alone gives about 1.1, which leaves only a few
   tens of centimetres in which to flop for the garage door.
+
+## Drag and mouse look (PR 10)
+- Pushing a flopped cone rolls it until the foot leads (tip trailing), then it
+  hauls itself that way in lurches (`dragSpeed`). Releasing stops it. With no
+  push it still coasts on its curve and rolls down slopes.
+- The garage door no longer needs a well-placed flop: hold forward and it drags under.
+- The mouse turns the camera with no button held (`src/input.js`). Pointer lock
+  where the page allows it; losing the lock (Esc) pauses.

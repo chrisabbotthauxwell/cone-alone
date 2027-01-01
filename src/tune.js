@@ -17,6 +17,8 @@ const SLIDERS = [
   ['Seconds to full coil', TUNE, 'chargeTime', 0.2, 0.9, 0.05],
   ['Slow-down while coiling', TUNE, 'coil', 0, 0.8, 0.05],
   ['Rolling speed', TUNE, 'rollSpeed', 1.5, 5, 0.1],
+  ['Dragging speed', TUNE, 'dragSpeed', 0.6, 3.5, 0.1],
+  ['Mouse sensitivity', LOOK, 'mouse', 0.3, 3, 0.1],
   ['Rolling circle size', TUNE, 'rollRadius', 1.1, 4, 0.1],
   ['Waddle', LOOK, 'waddle', 0, 0.3, 0.01],
   ['Camera distance', LOOK, 'camera', 3.5, 8, 0.1],
@@ -26,7 +28,7 @@ const defaults = Object.fromEntries(SLIDERS.map(([, target, key]) => [key, targe
 const changed = () => Object.fromEntries(SLIDERS.filter(([, t, k]) => t[k] !== defaults[k]).map(([, t, k]) => [k, t[k]]));
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(changed())); } catch { /* private mode */ } };
 
-export function createTuner(panel) {
+export function createTuner(panel, onToggle = () => {}) {
   try {
     const stored = JSON.parse(localStorage.getItem(SAVE)) || {};
     for (const [, target, key, min, max] of SLIDERS) {
@@ -52,6 +54,7 @@ export function createTuner(panel) {
   const toggle = (on = !panel.classList.contains('on')) => {
     panel.classList.toggle('on', on);
     document.activeElement?.blur();
+    onToggle(on);
   };
   panel.querySelector('.reset').onclick = () => {
     for (const [, target, key] of SLIDERS) target[key] = defaults[key];
@@ -67,5 +70,5 @@ export function createTuner(panel) {
     navigator.clipboard?.writeText(text).catch(() => { /* the text box is the fallback */ });
   };
   panel.querySelector('.close').onclick = () => toggle(false);
-  return { toggle };
+  return { toggle, get open() { return panel.classList.contains('on'); } };
 }
