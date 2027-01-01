@@ -72,8 +72,8 @@ export function makeTextures() {
   seed = 99;
   const T = (map, scale, props = {}) => ({ map, scale, props });
   return {
-    asphalt: T(surface('#4a4a50', ['#2e2e33', '#77777f', '#919199'], (g, w, h) => cracks(g, w, h, 4, '#26262a')), 4, { roughness: 0.95 }),
-    road: T(surface('#3a3b42', ['#222228', '#63636d', '#8c8c96'], (g, w, h) => {
+    asphalt: T(surface('#74747c', ['#5c5c63', '#8a8a93', '#9a9aa2'], (g, w, h) => cracks(g, w, h, 4, '#26262a')), 4, { roughness: 0.95 }),
+    road: T(surface('#62646e', ['#50515a', '#787883', '#8a8a94'], (g, w, h) => {
       cracks(g, w, h, 5, '#1c1c20');
       g.fillStyle = 'rgba(232,214,140,0.75)';
       g.fillRect(w / 2 - 4, 20, 8, h / 2);

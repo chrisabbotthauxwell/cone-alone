@@ -21,12 +21,12 @@ export default {
     // A pile of moving boxes: needs a properly charged hop.
     box(-6, 6, 0, 0.95, -13.2, -13.9, 'cardboard'),
     // Half-shut garage door: roll under it.
-    box(-6, 6, 0.68, 3.2, -18.8, -19.2, 'garage', { limbo: true }),
+    box(-6, 6, 0.68, 2.3, -18.8, -19.2, 'garage', { limbo: true }),
     ground(-6, 6, -22, -31, 'grass'),
     ground(-6, 6, -31, -40, 'paving'),
     // Garden wall with one gate, and a dog in it.
-    box(-6, -0.55, 0, 2.4, -34.8, -35.3, 'brick'),
-    box(0.55, 6, 0, 2.4, -34.8, -35.3, 'brick'),
+    box(-6, -0.55, 0, 2.25, -34.8, -35.3, 'brick'),
+    box(0.55, 6, 0, 2.25, -34.8, -35.3, 'brick'),
     ramp(-6, 6, -40, 0, -56, -3, 'asphalt'),
     ground(-6, 6, -56, -70, 'asphalt', -3, { thick: 1 }),
     // Parked cars on the hill.
@@ -55,9 +55,9 @@ export default {
     { p: [0, 0, -37], r: 2, text: 'A skateboard! Walk onto it. SPACE hops off.' },
   ],
   decor: [
-    land(-45, -6, 30, -40, -0.04, verge), land(6, 45, 30, -40, -0.04, verge), land(-6, 6, 30, 4, -0.04, verge),
-    slope(-45, -6), slope(6, 45),
-    land(-45, -6, -56, -110, -3.04, verge), land(6, 45, -56, -110, -3.04, verge), land(-6, 6, -70, -110, -3.04, verge),
+    land(-90, -6, 30, -40, -0.04, verge), land(6, 90, 30, -40, -0.04, verge), land(-6, 6, 30, 4, -0.04, verge),
+    slope(-90, -6), slope(6, 90),
+    land(-90, -6, -56, -175, -3.04, verge), land(6, 90, -56, -175, -3.04, verge), land(-6, 6, -70, -175, -3.04, verge),
     { kind: 'house', p: [-11, 0, -4], color: 0xe8c9a0 },
     { kind: 'house', p: [11, 0, -10], color: 0xb7cbb8, ry: Math.PI },
     { kind: 'house', p: [-11, 0, -20], color: 0xd9a7a0 },

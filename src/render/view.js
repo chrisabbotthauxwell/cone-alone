@@ -10,11 +10,11 @@ import * as M from './models.js';
 import { LOOK } from './look.js';
 
 export const SKIES = {
-  golden: { top: 0x5d8fd0, horizon: 0xffb56b, sun: 0xffc27a, sunI: 2.6, hemi: 1.15, ground: 0x6a5138, fog: [30, 95], night: false, elev: 0.28 },
-  dusk: { top: 0x3c3f86, horizon: 0xf08a72, sun: 0xff9b70, sunI: 2.0, hemi: 1.2, ground: 0x4a3550, fog: [28, 90], night: false, elev: 0.16 },
-  bluehour: { top: 0x14264f, horizon: 0x5f82b8, sun: 0x9db8ee, sunI: 1.5, hemi: 1.3, ground: 0x223044, fog: [26, 85], night: true, elev: 0.5 },
-  night: { top: 0x080c22, horizon: 0x2e2f5c, sun: 0x9bb0e8, sunI: 1.25, hemi: 1.05, ground: 0x2a2238, fog: [28, 95], night: true, elev: 0.75 },
-  midnight: { top: 0x03040f, horizon: 0x1b2244, sun: 0x8fa6e0, sunI: 1.6, hemi: 1.55, ground: 0x35304a, fog: [26, 100], night: true, elev: 0.9 },
+  golden: { top: 0x6ea6e8, horizon: 0xffc88a, sun: 0xffd09a, sunI: 3.0, hemi: 1.7, ground: 0x9a7c5c, fog: [48, 175], night: false, elev: 0.28 },
+  dusk: { top: 0x5a5cb0, horizon: 0xffa288, sun: 0xffb590, sunI: 2.5, hemi: 1.8, ground: 0x7a5c78, fog: [45, 165], night: false, elev: 0.16 },
+  bluehour: { top: 0x2a4a88, horizon: 0x8cb0e4, sun: 0xbcd0ff, sunI: 1.9, hemi: 1.75, ground: 0x4a6078, fog: [45, 160], night: true, elev: 0.5 },
+  night: { top: 0x142048, horizon: 0x565a9c, sun: 0xb8ccff, sunI: 1.6, hemi: 1.5, ground: 0x5a4c6c, fog: [45, 160], night: true, elev: 0.75 },
+  midnight: { top: 0x0a1030, horizon: 0x3a4880, sun: 0xacc0fa, sunI: 1.9, hemi: 1.8, ground: 0x625a7c, fog: [45, 170], night: true, elev: 0.9 },
 };
 
 function skyDome(s) {
@@ -99,6 +99,7 @@ export class View {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
     this.textures = makeTextures();
     this.scene = new THREE.Scene();
@@ -109,7 +110,7 @@ export class View {
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.yaw = 0;
-    this.pitch = 0.4;
+    this.pitch = 0.35;
     this.shake = 0;
     this.focus = new THREE.Vector3();
     addEventListener('resize', () => this.resize());
@@ -153,8 +154,8 @@ export class View {
     scene.add(this.hemi, this.sun, this.sun.target);
     this.scene = scene;
     this.renderPass.scene = scene;
-    this.bloom.strength = s.night ? 0.7 : 0.32;
-    this.bloom.threshold = s.night ? 0.78 : 0.92;
+    this.bloom.strength = s.night ? 0.42 : 0.28;
+    this.bloom.threshold = s.night ? 0.88 : 0.94;
     return s;
   }
 
@@ -231,6 +232,8 @@ export class View {
       scene.add(this.beacon);
     }
 
+    this.horizon(level, sky);
+
     this.tapes = sim.tapes.map((t) => {
       const m = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.075, 10, 24), new THREE.MeshStandardMaterial({ color: 0xeef6ff, emissive: 0x9fd8ff, emissiveIntensity: 0.9, metalness: 0.6, roughness: 0.2 }));
       m.position.set(...t.p);
@@ -262,12 +265,48 @@ export class View {
     this.wobble = 0;
     this.wobbleT = 0;
     this.yaw = 0;
-    this.pitch = 0.4;
+    this.pitch = 0.35;
     const p = sim.cone.pos;
     this.focus.set(p.x, p.y, p.z);
     this.snapCamera = true;
+    this.lookAhead = 1.6; // metres past the cone that the camera aims
+    this.ahead = 1.6;
     this.previous = null;
     this.alpha = 1;
+  }
+
+  /** The view down the road: the city you are heading for, and your crew's amber light. */
+  horizon(level, sky) {
+    const [, gy, gz] = level.goal;
+    const haze = new THREE.Color(sky.horizon).lerp(new THREE.Color(sky.top), 0.55);
+    const wall = new THREE.MeshBasicMaterial({ color: haze, fog: false });
+    const glass = new THREE.MeshBasicMaterial({ color: 0xffd890, fog: false });
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const block = (material, x, y, z, w, h, d) => {
+      const m = new THREE.Mesh(box, material);
+      m.position.set(x, y, z);
+      m.scale.set(w, h, d);
+      this.scene.add(m);
+    };
+    // Fixed pseudo-random layout so the skyline does not change between visits.
+    const r = (i, k) => (Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1 + 1) % 1;
+    for (let i = 0; i < 26; i++) {
+      const x = -65 + i * 5.2 + r(i, 1) * 3;
+      const z = gz - 62 - r(i, 2) * 22;
+      const w = 3.5 + r(i, 3) * 3.5, top = gy + 5 + r(i, 4) * 13;
+      block(wall, x, (top + gy - 16) / 2, z, w, top - gy + 16, 2);
+      for (let k = 0; k < (sky.night ? 9 : 3); k++) {
+        block(glass, x + (r(i, 5 + k) - 0.5) * w * 0.7, top - 1 - r(i, 20 + k) * 9, z + 1.05, 0.35, 0.45, 0.05);
+      }
+    }
+    // The last district has the crew themselves to look at.
+    if ((level.decor || []).some((d) => d.kind === 'crew')) return;
+    const mast = new THREE.Vector3(0, gy + 10, gz - 45);
+    block(wall, mast.x, mast.y - 10, mast.z, 0.6, 20, 0.6);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 10), new THREE.MeshBasicMaterial({ color: 0xffae29, fog: false }));
+    lamp.position.copy(mast);
+    this.scene.add(lamp);
+    this.updaters.push((t) => lamp.scale.setScalar(Math.sin(t * 4) > 0 ? 1 : 0.55));
   }
 
   makeEntity(e) {
@@ -491,7 +530,9 @@ export class View {
     this.focus.y += (p.y - this.focus.y) * Math.min(1, k * (p.y < this.focus.y || this.sim.cone.grounded ? 1 : 0.35));
     const dist = LOOK.camera;
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    const target = new THREE.Vector3(this.focus.x, this.focus.y + 0.7, this.focus.z);
+    // Aim a little past the cone so more of the road ahead is in frame.
+    this.ahead += (this.lookAhead - this.ahead) * Math.min(1, dt * 3);
+    const target = new THREE.Vector3(this.focus.x - Math.sin(this.yaw) * this.ahead, this.focus.y + 0.7, this.focus.z - Math.cos(this.yaw) * this.ahead);
     this.camera.position.set(
       target.x + Math.sin(this.yaw) * cp * dist,
       target.y + sp * dist,
@@ -502,7 +543,7 @@ export class View {
     this.camera.position.y += (Math.random() - 0.5) * this.shake;
     this.camera.lookAt(target.x, target.y - 0.15, target.z);
 
-    const dir = target.clone().sub(this.camera.position);
+    const dir = new THREE.Vector3(p.x, p.y + 0.5, p.z).sub(this.camera.position);
     const len = dir.length();
     const ray = new THREE.Ray(this.camera.position, dir.normalize());
     const point = new THREE.Vector3();
