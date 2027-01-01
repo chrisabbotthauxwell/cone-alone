@@ -216,6 +216,7 @@ const LURCH_SLIDERS = [
   ['Heave with momentum (seconds)', TUNE, 'heaveQuick', 0.08, 0.6, 0.02],
   ['How hard it drops', TUNE, 'drop', 15, 100, 5],
   ['Pause before the first', TUNE, 'gather', 0, 0.4, 0.02],
+  ['Swing into the drag', TUNE, 'slew', 0, 4, 0.1],
 ];
 const tuner = createTuner($('#tune'), (open) => {
   if (open) input.unlock();
