@@ -402,6 +402,7 @@ export class View {
       case 'thwump': this.land = 0.35; this.shake = Math.max(this.shake, e.strength * 0.12); P.spawn(p, { n: 14, color: 0xcfc4ae, speed: 2.4, up: 0.5, gravity: -1.5, life: 0.5 }); break;
       case 'perfect': P.spawn(p, { n: 16, color: 0xffd45a, speed: 2, up: 1.5, size: 0.06 }); break;
       case 'tumble': this.shake = 0.08; break;
+      case 'slap': this.shake = Math.max(this.shake, e.strength * 0.05); P.spawn(p, { n: 7, color: 0xcfc4ae, speed: 1.3, up: 0.3, gravity: -1.2, life: 0.4, size: 0.055 }); break;
       case 'clatter': this.wobble = Math.max(this.wobble, e.strength); this.wobbleT = 0; break;
       case 'whack': this.shake = 0.28; P.spawn(p, { n: 20, color: 0xffffff, speed: 4, up: 2 }); break;
       case 'bonk': this.wobble = 1; this.wobbleT = 0; this.shake = 0.12; P.spawn({ x: p.x, y: p.y + 0.8, z: p.z }, { n: 8, color: 0xffe070, speed: 2 }); break;

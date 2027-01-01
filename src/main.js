@@ -212,8 +212,10 @@ function toggleMute() {
 }
 
 const LURCH_SLIDERS = [
-  ['Lurch speed', TUNE, 'lurch', 2.5, 9, 0.25],
-  ['Rest between lurches', TUNE, 'lurchRest', 0, 0.5, 0.01],
+  ['First heave (seconds)', TUNE, 'heaveSlow', 0.25, 1.2, 0.05],
+  ['Heave with momentum (seconds)', TUNE, 'heaveQuick', 0.08, 0.6, 0.02],
+  ['How hard it drops', TUNE, 'drop', 15, 100, 5],
+  ['Pause before the first', TUNE, 'gather', 0, 0.4, 0.02],
 ];
 const tuner = createTuner($('#tune'), (open) => {
   if (open) input.unlock();

@@ -108,3 +108,22 @@ test('the three-sided cone lurches round foot first, then drags', () => {
   run(sim, 1);
   assert.ok(Math.abs(sim.cone.pos.z - rest) < 0.01, 'stays on its face when let go');
 });
+
+test('each lurch rises slower than it falls, and momentum makes the next one quicker', () => {
+  const sim = with_('nowaiting');
+  run(sim, 0.05, { ...F, flop: true });
+  run(sim, 1.2);
+  const lurches = new Map(); // heave -> steps spent rising and falling
+  run(sim, 4, { mx: 0, mz: 1 }, (s) => { // pushing back gives a longer turn
+    const h = s.cone.heave;
+    if (!h) return;
+    const n = lurches.get(h) ?? { up: 0, down: 0 };
+    n[h.turned < h.angle / 2 ? 'up' : 'down']++;
+    lurches.set(h, n);
+  });
+  const beats = [...lurches.values()];
+  assert.ok(beats.length >= 3, `${beats.length} lurches`);
+  for (const b of beats) assert.ok(b.up > b.down, `rose for ${b.up} steps, fell for ${b.down}`);
+  const length = (b) => b.up + b.down;
+  assert.ok(length(beats[1]) < length(beats[0]) && length(beats[2]) < length(beats[1]), beats.map(length).join());
+});

@@ -57,13 +57,14 @@ Waiting for the owner to play it. `npm run build:prototype` makes
 `dist-prototype/index.html`: a practice yard with the triangle, `V` to swap to
 the classic, and sliders for the lurch. The main game does not offer the cone.
 
-- Pushed, it heaves over an edge until past the balance point, lets gravity drop
-  it onto the next face, rests and goes again. About 25 degrees of turn each
-  time, so three lurches from side-on to foot-first, then it drags lying flat.
-- `lurch` (heave speed) and `lurchRest` are the two numbers to tune.
-- The scripted player, using the classic's routes, finishes four districts with it
-  upright. It fails in the Suburbs, lining up for the garage door after the hop
-  over the boxes. Not looked into. No person has played it in a district.
+- Pushed, it hauls itself up onto an edge, hangs, drops onto the next face and
+  goes again: about 33 degrees of turn each time.
+- Rhythm, after the owner's first playtest: slower up than down, with a heavy
+  first heave and momentum after. About 0.50 s up and 0.20 s down, then 0.38 and
+  0.20, then 0.22 and 0.13. Stopping loses the momentum.
+- `heaveSlow`, `heaveQuick`, `drop` and `gather` are the numbers to tune.
+- The scripted player, using the classic's routes, finishes all five districts
+  with it, mostly upright. No person has played it in a district.
 
 ## Not checked
 - Whether the safety cone feels good to play, and whether highway gusts are now
@@ -72,5 +73,5 @@ the classic, and sliders for the lurch. The main game does not offer the cone.
 ## Order, one PR each
 1. Move the cone's shape and handling into a profile. No change in behaviour. **Done** (`src/sim/profiles.js`).
 2. Safety cone and select screen. **Done.**
-3. Triangle roll spike, then a playtest. **Built, awaiting the playtest.**
+3. Triangle roll spike, then a playtest. **Built. Rhythm reworked after the first playtest; awaiting the next.**
 4. No-waiting cone, if the spike is good.
