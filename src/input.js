@@ -1,4 +1,5 @@
 // Keyboard, mouse camera, gamepad and touch, merged into one snapshot per frame.
+import { LOOK } from './render/look.js';
 
 export class Input {
   constructor(surface, { onPause, onMute, onTune }) {
@@ -12,7 +13,9 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return;
       if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
-      if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) onPause();
+      // Some browsers also deliver the Escape that freed the mouse: do not unpause with it.
+      const echo = e.code === 'Escape' && performance.now() - this.lockLost < 300;
+      if (!e.repeat && !echo && (e.code === 'Escape' || e.code === 'KeyP')) onPause();
       if (!e.repeat && e.code === 'KeyM') onMute();
       if (!e.repeat && e.code === 'KeyT') onTune();
       this.keys.add(e.code);
@@ -21,16 +24,57 @@ export class Input {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
 
+    this.surface = surface;
+    this.looking = false; // true while moving the mouse should turn the camera
+    this.wantLock = false;
+    this.releasing = false;
+    this.lockLost = 0;
+
+    // The mouse turns the camera with no button held. Pointer lock, where the page
+    // allows it, keeps the cursor from running into the edge of the screen.
     let drag = null;
-    surface.addEventListener('pointerdown', (e) => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; surface.setPointerCapture(e.pointerId); });
-    surface.addEventListener('pointermove', (e) => {
-      if (!drag || drag.id !== e.pointerId) return;
-      this.look.x += (e.clientX - drag.x) * 0.006;
-      this.look.y += (e.clientY - drag.y) * 0.004;
-      drag = { id: drag.id, x: e.clientX, y: e.clientY };
+    const turn = (dx, dy, kx, ky) => { this.look.x += dx * kx; this.look.y += dy * ky; };
+    const cap = (v) => Math.max(-200, Math.min(200, v || 0)); // some browsers jump on locking
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') {
+        if (this.looking || drag) turn(cap(e.movementX), cap(e.movementY), 0.0026 * LOOK.mouse, 0.002 * LOOK.mouse);
+      } else if (drag && drag.id === e.pointerId) {
+        turn(e.clientX - drag.x, e.clientY - drag.y, 0.006, 0.004);
+        drag = { id: drag.id, x: e.clientX, y: e.clientY };
+      }
+    });
+    surface.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && this.looking) { this.lock(); return; }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      surface.setPointerCapture(e.pointerId);
     });
     for (const type of ['pointerup', 'pointercancel']) surface.addEventListener(type, () => { drag = null; });
+    // Escape frees a locked mouse without telling the page, so treat that as pause.
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement === surface) {
+        // Granted late, after a menu had already opened: hand the cursor straight back.
+        if (!this.wantLock) this.unlock();
+        return;
+      }
+      if (!this.releasing) { this.lockLost = performance.now(); onPause(true); }
+      this.releasing = false;
+    });
     this.bindTouch();
+  }
+
+  /** Needs a click or key press behind it; refusals are fine, the mouse still turns the camera. */
+  lock() {
+    if (document.body.classList.contains('touch')) return;
+    this.wantLock = true;
+    if (document.pointerLockElement === this.surface) return;
+    try { this.surface.requestPointerLock?.()?.catch?.(() => {}); } catch { /* sandboxed frame */ }
+  }
+
+  unlock() {
+    this.wantLock = false;
+    if (document.pointerLockElement !== this.surface) return;
+    this.releasing = true;
+    document.exitPointerLock();
   }
 
   bindTouch() {

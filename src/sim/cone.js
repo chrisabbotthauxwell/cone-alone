@@ -18,7 +18,8 @@ export const TUNE = {
   buffer: 0.15,       // hop pressed this long before landing still counts
   perfectWindow: 0.2,
   rollSpeed: 2.8,     // how fast a pushed cone rolls on its side
-  rollRadius: 1.5,    // circle it rolls in. Its shape alone gives 1.1, too tight to aim at the garage
+  rollRadius: 1.5,    // circle it rolls in; its shape alone would give about 1.1
+  dragSpeed: 1.5,     // average speed once the foot leads and it hauls itself along
 };
 
 const UP = { x: 0, y: 1, z: 0 };
@@ -94,7 +95,8 @@ export class Cone {
     this.flopWas = false;
     this.heading = { x: 0, z: -1 };
     this.rollSign = 1;
-    this.rollInput = null;
+    this.dragging = false;
+    this.haul = 0;
   }
 
   /** Walking speed for the current momentum. */
@@ -119,6 +121,7 @@ export class Cone {
     this.charging = false;
     this.charge = 0;
     this.momentum = 0;
+    this.dragging = false;
     this.prevVel = { x: vx, y: vy, z: vz };
   }
 
@@ -306,7 +309,7 @@ export class Cone {
       const side = input.side < 0 ? -1 : 1;
       const tip = { x: -h.z * side, z: h.x * side };
       this.flopped = true;
-      this.rollInput = null;
+      this.dragging = false;
       this.charging = false;
       this.stagger = 0.35;
       // Enough spin to turn ~105 degrees during the little leap, landing on its flank.
@@ -338,40 +341,70 @@ export class Cone {
   /**
    * On its flank a cone rolls about the point where its sides would meet: the wide
    * base outruns the narrow tip, so it travels in a circle with the tip inwards.
+   * Push a direction and it rolls round until the heavy foot faces that way, then
+   * hauls itself along, foot first.
    */
   roll(dt, dir, mag, u, n, surf, { vx, vz }) {
     const flat = Math.hypot(u.x, u.z);
-    const t = { x: u.z / flat, z: -u.x / flat }; // the way it rolls, square to its length
+    const tip = { x: u.x / flat, z: u.z / flat };
+    const t = { x: tip.z, z: -tip.x }; // the way it rolls, square to its length
+    const pushing = mag > 0.05;
+    const gx = n.x * -GRAVITY * n.y * 0.55, gz = n.z * -GRAVITY * n.y * 0.55;
+    let rx = vx - surf.vel.x, rz = vz - surf.vel.z;
 
-    // A push picks forwards or backwards, and holding it carries on round the circle.
-    if (mag <= 0.05) this.rollInput = null;
-    else if (!this.rollInput || dir.x * this.rollInput.x + dir.z * this.rollInput.z < 0.5) {
-      const along = dir.x * t.x + dir.z * t.z;
-      if (Math.abs(along) > 0.25) this.rollSign = Math.sign(along);
-      this.rollInput = dir;
+    // How far the tip must swing (about the vertical) to trail behind the push.
+    let turn = 0;
+    if (pushing) {
+      turn = Math.atan2(tip.x * dir.z - tip.z * dir.x, -(tip.x * dir.x + tip.z * dir.z));
+      // Once hauling, gentle steering just drags round; a big change rolls again.
+      this.dragging = Math.abs(turn) < (this.dragging ? 0.9 : 0.2);
     }
 
-    const rx = vx - surf.vel.x, rz = vz - surf.vel.z;
-    let s = rx * t.x + rz * t.z;
-    let lx = rx - t.x * s, lz = rz - t.z * s;
-    const target = mag > 0.05 ? this.rollSign * TUNE.rollSpeed * mag : 0;
-    const rate = (mag > 0.05 ? 9 : 1.4) * surf.traction * dt;
-    s += clamp(target - s, -rate, rate);
-    const gx = n.x * -GRAVITY * n.y * 0.55, gz = n.z * -GRAVITY * n.y * 0.55;
-    const down = gx * t.x + gz * t.z;
-    s += down * dt;
-    // Sideways it can only skid, which soon stops, though a slope still drags it down.
-    const grip = Math.exp(-8 * surf.traction * dt);
-    lx = lx * grip + (gx - t.x * down) * 0.6 * dt;
-    lz = lz * grip + (gz - t.z * down) * 0.6 * dt;
-
-    // Turn about the vertical for the circle, spin about its own length for the roll,
-    // and leave any tipping (about the direction of travel) to the physics.
     const w = this.body.angvel();
-    const yaw = -s / TUNE.rollRadius, spin = -s / 0.3;
-    const tipping = w.x * t.x + w.z * t.z;
+    const tipping = w.x * t.x + w.z * t.z; // left to the physics
+    let yaw, spin = 0;
+
+    if (this.dragging) {
+      let speed = 0;
+      if (pushing) {
+        this.haul += dt * 7;
+        speed = TUNE.dragSpeed * mag * (0.6 + 1.6 * Math.max(0, Math.sin(this.haul)) ** 2); // hitch, haul
+      }
+      const ex = dir.x * speed - rx, ez = dir.z * speed - rz;
+      const d = Math.hypot(ex, ez);
+      if (d > 1e-5) {
+        const step = Math.min(d, 14 * surf.traction * dt) / d;
+        rx += ex * step;
+        rz += ez * step;
+      }
+      rx += gx * dt;
+      rz += gz * dt;
+      yaw = clamp(turn * 5, -4, 4);
+      // Let go and come to rest, after which a slope may set it rolling.
+      if (!pushing && Math.hypot(rx, rz) < 0.2) this.dragging = false;
+    } else {
+      // Dead astern could go either way round: stick with the one already chosen.
+      if (pushing && Math.abs(turn) < 2.8) this.rollSign = turn > 0 ? -1 : 1;
+      let s = rx * t.x + rz * t.z;
+      let lx = rx - t.x * s, lz = rz - t.z * s;
+      const target = pushing ? this.rollSign * TUNE.rollSpeed * mag : 0;
+      const rate = (pushing ? 9 : 1.4) * surf.traction * dt;
+      s += clamp(target - s, -rate, rate);
+      const down = gx * t.x + gz * t.z;
+      s += down * dt;
+      // Sideways it can only skid, which soon stops, though a slope still drags it down.
+      const grip = Math.exp(-8 * surf.traction * dt);
+      lx = lx * grip + (gx - t.x * down) * 0.6 * dt;
+      lz = lz * grip + (gz - t.z * down) * 0.6 * dt;
+      rx = t.x * s + lx;
+      rz = t.z * s + lz;
+      yaw = -s / TUNE.rollRadius;
+      spin = -s / 0.3;
+    }
+
+    // Turn about the vertical for the circle, spin about its own length for the roll.
     this.body.setAngvel({ x: u.x * spin + t.x * tipping, y: yaw + u.y * spin, z: u.z * spin + t.z * tipping }, true);
-    this.rolled = { x: surf.vel.x + t.x * s + lx, z: surf.vel.z + t.z * s + lz };
+    this.rolled = { x: surf.vel.x + rx, z: surf.vel.z + rz };
   }
 
   /** Down on its side: snap back upright with an undignified little leap. */

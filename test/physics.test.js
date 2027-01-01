@@ -1,3 +1,4 @@
+import { upOf } from '../src/sim/cone.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSim, run, hop, floor, IDLE } from './helpers.js';
@@ -61,30 +62,46 @@ test('on its side it rolls under a gap that an upright cone cannot pass', () => 
   run(upright, 3, { mx: 0, mz: -1 });
   assert.ok(upright.cone.pos.z > -3, `blocked, z ${upright.cone.pos.z}`);
 
-  const rolling = makeSim({ spawn: [0, 0, -2], solids: [floor(), gate] });
+  const rolling = makeSim({ solids: [floor(), gate] });
   settle(rolling);
   run(rolling, 0.05, { mx: 0, mz: -1, flop: true });
-  let furthest = 0; // it curves, so it comes back round: look at how far it got
-  run(rolling, 2, { mx: 0, mz: -1 }, (s) => { furthest = Math.min(furthest, s.cone.pos.z); });
-  assert.ok(furthest < -3.6, `through, z ${furthest}`);
+  run(rolling, 3, { mx: 0, mz: -1 });
+  assert.ok(rolling.cone.pos.z < -3.6, `through, z ${rolling.cone.pos.z}`);
 });
 
-test('a cone on its side rolls round in a circle, curving to the side it fell', () => {
+test('pushing a flopped cone rolls its foot to the front, then drags it straight', () => {
   for (const side of [1, -1]) {
     const sim = makeSim();
     settle(sim);
     run(sim, 0.05, { mx: 0, mz: -1, side, flop: true });
-    run(sim, 1, { mx: 0, mz: -1 });
-    const xs = [], zs = [];
-    // Six seconds of holding forward is more than one full turn.
-    run(sim, 6, { mx: 0, mz: -1 }, (s) => { xs.push(s.cone.pos.x); zs.push(s.cone.pos.z); });
-    const wide = Math.max(...xs) - Math.min(...xs), deep = Math.max(...zs) - Math.min(...zs);
-    assert.ok(wide > 2.4 && wide < 4, `width ${wide}`);
-    assert.ok(deep > 2.4 && deep < 4, `depth ${deep}`);
-    const centre = (Math.max(...xs) + Math.min(...xs)) / 2;
-    assert.ok(centre * side > 0.8, `side ${side}, centre ${centre}`);
-    assert.ok(sim.cone.upY < 0.5, 'still on its side');
+    run(sim, 2, { mx: 0, mz: -1 });
+    const from = { x: sim.cone.pos.x, z: sim.cone.pos.z };
+    assert.ok(from.x * side > 0.8, `curved to side ${side}, x ${from.x}`);
+    run(sim, 3, { mx: 0, mz: -1 });
+    const u = upOf(sim.cone.rot);
+    assert.ok(u.z > 0.85, `tip trails behind, ${u.z}`);
+    assert.ok(Math.abs(sim.cone.pos.x - from.x) < 0.3, `straight, drifted ${sim.cone.pos.x - from.x}`);
+    const hauled = from.z - sim.cone.pos.z;
+    assert.ok(hauled > 3 && hauled < 6, `hauled ${hauled}`);
+
+    // Letting go stops it; pushing back the way it came rolls the foot round again.
+    run(sim, 1);
+    const rest = sim.cone.pos.z;
+    run(sim, 1);
+    assert.ok(Math.abs(sim.cone.pos.z - rest) < 0.1, 'at rest');
+    run(sim, 4, { mx: 0, mz: 1 });
+    assert.ok(upOf(sim.cone.rot).z < -0.85, 'foot leads the new way');
+    assert.ok(sim.cone.pos.z > rest + 1, `came back to ${sim.cone.pos.z}`);
   }
+});
+
+test('with nothing pushing it, a flopped cone coasts along its curve', () => {
+  const sim = makeSim();
+  settle(sim);
+  run(sim, 0.5, { mx: 0, mz: -1 });
+  run(sim, 0.05, { mx: 0, mz: -1, flop: true });
+  run(sim, 3);
+  assert.ok(sim.cone.pos.x > 0.2, `curved, x ${sim.cone.pos.x}`);
 });
 
 test('a cone on its side rolls downhill by itself', () => {

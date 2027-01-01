@@ -46,8 +46,13 @@ const show = (id) => {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
   $('#hud').classList.toggle('on', !id || id === 'pause');
   // A hidden button must not keep focus, or it swallows the hop key.
-  if (id) $(`#${id} button`)?.focus();
-  else document.activeElement?.blur();
+  if (id) {
+    $(`#${id} button`)?.focus();
+    input.unlock(); // menus need the cursor
+  } else {
+    document.activeElement?.blur();
+    if (!tuner.open) input.lock();
+  }
 };
 
 function toast(text, seconds = 2.2) {
@@ -57,7 +62,7 @@ function toast(text, seconds = 2.2) {
   toastTimer = seconds;
 }
 
-const TOUCH_WORDS = [['WASD or the arrows', 'the stick'], ['SPACE', 'Hop'], ['Press C', 'Tap Flop'], ['Press E', 'Tap Ding']];
+const TOUCH_WORDS = [['WASD or the arrows', 'the stick'], ['hold W', 'push the stick forward'], ['SPACE', 'Hop'], ['Press C', 'Tap Flop'], ['Press E', 'Tap Ding']];
 
 function hint(message) {
   const text = document.body.classList.contains('touch')
@@ -141,7 +146,7 @@ function ending() {
 
 function pause(on = mode === 'playing') {
   if (on && mode === 'playing') { mode = 'paused'; show('pause'); }
-  else if (mode === 'paused') { mode = 'playing'; show(''); }
+  else if (!on && mode === 'paused') { mode = 'playing'; show(''); }
 }
 
 function toggleMute() {
@@ -149,8 +154,11 @@ function toggleMute() {
   $('#mute').textContent = audio.muted ? 'Sound: off' : 'Sound: on';
 }
 
-const tuner = createTuner($('#tune'));
-const input = new Input(canvas, { onPause: () => pause(mode === 'playing'), onMute: toggleMute, onTune: () => tuner.toggle() });
+const tuner = createTuner($('#tune'), (open) => {
+  if (open) input.unlock();
+  else if (mode === 'playing') input.lock();
+});
+const input = new Input(canvas, { onPause: (on = mode === 'playing') => pause(on), onMute: toggleMute, onTune: () => tuner.toggle() });
 
 $('#new').onclick = () => { audio.start(); Object.assign(save, { seconds: 0, tapes: {}, luck: false }); persist(); startIntro(); };
 $('#continue').onclick = () => { audio.start(); startLevel(save.unlocked); };
@@ -162,7 +170,7 @@ $('#restart').onclick = () => startLevel(index);
 $('#quit').onclick = title;
 $('#home').onclick = title;
 $('#mute').onclick = toggleMute;
-$('#tuning').onclick = () => { pause(false); tuner.toggle(true); };
+$('#tuning').onclick = () => { tuner.toggle(true); pause(false); };
 addEventListener('keydown', (e) => { if (mode === 'intro' && (e.code === 'Enter' || e.code === 'Escape')) startLevel(0); });
 addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
@@ -189,6 +197,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   clock += dt;
+  input.looking = mode === 'playing' && !tuner.open;
 
   if (mode === 'playing') {
     const look = input.takeLook();

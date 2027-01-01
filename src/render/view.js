@@ -507,6 +507,8 @@ export class View {
           { n: 1, color: 0xe8e4d0, size: 0.05, life: 0.9, gravity: 0, vel: [dir * (z.active ? 11 : 4), 0, 0] });
       }
     }
+    // Dust off the foot with each haul.
+    if (cone.dragging && cone.grounded && !cone.upright && speed > 2 && Math.random() < dt * 24) this.particles.spawn(p, { n: 2, color: 0xbfb6a4, speed: 0.5, up: 0.5, gravity: -0.5, life: 0.45, size: 0.06 });
     if (walking && speed > 3.5 && Math.random() < dt * 14) this.particles.spawn(p, { n: 1, color: 0xbfb6a4, speed: 0.4, up: 0.4, gravity: 0, life: 0.4, size: 0.05 });
     this.particles.update(dt);
     this.updateCamera(dt);

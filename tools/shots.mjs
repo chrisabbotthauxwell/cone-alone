@@ -61,6 +61,34 @@ if (!only.length) {
   await page.click('#tune .reset');
   await page.keyboard.press('t');
   if (await page.locator('#tune.on').count()) errors.push('tuning panel did not close');
+
+  // The mouse turns the camera with no button held, but not over menus or sliders.
+  const yaw = () => page.evaluate(() => window.__coneAlone.view.yaw);
+  const turned = async () => {
+    const before = await yaw();
+    for (let x = 500; x <= 800; x += 60) await page.mouse.move(x, 360);
+    await page.waitForTimeout(500);
+    return Math.abs((await yaw()) - before) > 0.05;
+  };
+  await page.mouse.move(500, 360);
+  if (!(await turned())) errors.push('moving the mouse did not turn the camera');
+  await page.keyboard.press('t');
+  if (await turned()) errors.push('the camera turned while the tuning panel was open');
+  await page.keyboard.press('t');
+  await page.keyboard.press('p');
+  if (await turned()) errors.push('the camera turned while paused');
+  if (await page.evaluate(() => !!document.pointerLockElement)) errors.push('pause kept the mouse locked');
+  await page.click('#resume');
+  if (await page.evaluate(() => window.__coneAlone.mode) !== 'playing') errors.push('resume did not resume');
+  if (!(await turned())) errors.push('mouse look did not come back after resuming');
+  console.log('mouse locked after resume:', await page.evaluate(() => !!document.pointerLockElement));
+  // Esc frees a locked mouse without a key event; the game should pause itself.
+  if (await page.evaluate(() => !!document.pointerLockElement)) {
+    await page.evaluate(() => document.exitPointerLock());
+    await page.waitForTimeout(500);
+    if (await page.evaluate(() => window.__coneAlone.mode) !== 'paused') errors.push('losing the mouse did not pause');
+    await page.click('#resume');
+  }
 }
 
 for (const [i, spots] of SPOTS.entries()) {

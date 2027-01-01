@@ -22,7 +22,7 @@ Or `npm run build` and open `dist/index.html`: the whole game is that one file.
 | --- | --- | --- |
 | Wobble | WASD / arrows | left stick |
 | Hop (hold to go higher) | Space | A |
-| Flop and roll (curves right; hold left as you flop to curve left) | C / Shift | B |
+| Flop; then push to roll the foot round and drag (hold left as you flop to fall the other way) | C / Shift | B |
 | Ding | E / F | X |
 | Back to checkpoint | R | Y |
 | Look | drag the mouse | right stick |
