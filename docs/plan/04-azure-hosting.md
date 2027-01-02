@@ -1,6 +1,18 @@
 # 4. Hosting on Azure Static Web Apps
 
-Status: **built, awaiting the owner's first run** ([steps](../../infra/README.md)).
+Status: **infrastructure created; app not yet confirmed deployed**.
+
+## Where it stands (2027-01-02)
+The owner has run the bootstrap, and the infrastructure workflow created the
+Static Web App `cone-alone` in East US 2, at
+`https://wonderful-tree-060e5d40f.6.azurestaticapps.net`.
+
+Left, from [the first-run steps](../../infra/README.md):
+1. Save the deployment token as a secret (step 4), if not already done. Piping
+   `az` straight into `gh secret set` hung once, cause unknown; reading the token
+   into a shell variable first separates the two commands.
+2. Deploy, then check the site loads, plays and locks the mouse.
+3. Put the address in the top-level README and mark this section done.
 
 ## Decisions (owner)
 - The infrastructure is Bicep in `infra/`, not set up by hand in the portal.
@@ -84,7 +96,7 @@ The older `repo:owner/name:...` form, still in many guides, would be refused.
 
 ## Not verified
 - Whether validation catches a closed region, or only creation does.
-- The sign-in, the Static Web App and the deployment have not run.
+- The deployment of the game. The sign-in and the Static Web App have run.
 - An old community report says redeploying the Bicep can change the token. If it
   does, have the deploy workflow read the token at run time, using the same
   sign-in, and drop the secret.
