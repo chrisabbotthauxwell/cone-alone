@@ -2,41 +2,85 @@
 
 Status: **planned**, not started.
 
+## Decisions (owner)
+- The infrastructure is Bicep in `infra/`, not set up by hand in the portal.
+- A workflow creates and updates it.
+- The app deploys on merge to `main`, CI/CD style.
+- The deployment token is a GitHub Actions secret, with written instructions.
+
 ## Fit
 `npm run build` makes one static `dist/index.html` (about 5 MB, 1.8 MB gzipped)
 with no server side. The Free plan allows 250 MB per app, 100 GB of bandwidth a
-month and 2 custom domains
-([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas), read through
-search; check before relying on them).
+month, 2 custom domains and 3 preview environments
+([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)).
 
-## Steps
-Owner, in Azure and GitHub:
-1. Create a Static Web App on the Free plan. For the deployment source pick
-   "Other", so that Azure does not commit its own workflow to the repository.
-2. Copy its deployment token and save it as the repository's Actions secret
-   `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never commit it or paste it into a chat.
+## What gets built
+| File | Job |
+| --- | --- |
+| `infra/main.bicep`, `main.bicepparam` | One `Microsoft.Web/staticSites` (2024-04-01), Free, with no repository linked, so Azure writes no workflow of its own |
+| `infra/bootstrap.sh` | Run once by the owner: see below |
+| `infra/README.md` | The first-run steps, including the token secret |
+| `.github/workflows/infra.yml` | Changes under `infra/`: a pull request compiles the Bicep; a merge to `main` runs what-if, then deploys |
+| `.github/workflows/ci.yml` | Every pull request: `npm ci`, `npm test`, `npm run build` |
+| `.github/workflows/deploy.yml` | Merge to `main`: the same checks, then `Azure/static-web-apps-deploy@v1` uploads `dist/` (`skip_app_build: true`, `output_location: ""`) |
 
-In the repository:
-3. Add `.github/workflows/deploy.yml`, run on pushes to `main`: Node 22,
-   `npm ci`, `npm test`, `npm run build`, then `Azure/static-web-apps-deploy@v1`
-   with `action: upload`, `app_location: dist`, `output_location: ""`,
-   `skip_app_build: true`.
-4. Open the site and check that it loads, plays, and locks the mouse.
-5. Put the URL in the top-level README.
+## Bootstrap
+A workflow cannot sign in to Azure until something in Azure trusts it, so one
+script is run by hand, once, with `az` and `gh` signed in. It:
 
-Building in the workflow keeps the Node version under our control (Vite 8 needs
-20.19 or newer) and stops a failing test from being deployed.
+1. Registers the `Microsoft.Web` provider.
+2. Creates `rg-cone-alone` for the app and `rg-cone-alone-identity` for the
+   identity, so the workflow cannot change who it trusts.
+3. Creates a user-assigned managed identity with a federated credential for this
+   repository's `main` branch. No password or key is stored anywhere.
+4. Gives it Contributor on `rg-cone-alone` only.
+5. Saves the client, tenant and subscription ids as repository variables.
+
+It must be safe to run twice.
+
+The repository was created after 15 July 2026, so GitHub's sign-in subject
+includes numeric ids
+([docs](https://docs.github.com/actions/reference/security/oidc#immutable-subject-claims)):
+
+```
+repo:chrisabbotthauxwell@6498156/cone-alone@1520737600:ref:refs/heads/main
+```
+
+The older `repo:owner/name:...` form, still in many guides, would be refused.
+
+## First run
+1. Merge the files. Until steps 2 to 4 are done, both workflows skip Azure and
+   say why, rather than fail.
+2. Run `infra/bootstrap.sh`.
+3. Run the infrastructure workflow (`gh workflow run infra.yml`).
+4. Save the token, without it appearing on screen:
+   ```bash
+   az staticwebapp secrets list --name cone-alone --resource-group rg-cone-alone --query properties.apiKey -o tsv | gh secret set AZURE_STATIC_WEB_APPS_API_TOKEN --repo chrisabbotthauxwell/cone-alone
+   ```
+5. Run the deploy workflow, open the site, check that it loads, plays and locks
+   the mouse, and put the URL in the top-level README.
+
+## Proposed defaults (change if wanted)
+- Region West Europe. It places the resource; the site is served globally.
+- No preview site per pull request yet.
+- Deploys need no approval once merged.
 
 ## Worth knowing
 - The site is public to anyone with the URL.
+- Once deploys are on, every merge to `main` goes live, including merges Claude
+  makes while building.
+- The Bicep must not output the token: deployment outputs can be read back.
 - Progress and slider values are kept per web address, so they do not follow
   from the current playable copy to the new one.
 
 ## Not verified
-- The portal wording in steps 1 and 2.
+- None of this has run against Azure.
 - Whether this setup can push a workflow file; if not, the owner adds it by hand.
+- An old community report says redeploying the Bicep can change the token. If it
+  does, have the deploy workflow read the token at run time, using the same
+  sign-in, and drop the secret.
 
 ## Possible later
 - A custom domain.
-- A preview site for each pull request (the Free plan allows 3).
+- A preview site for each pull request.
 - An ordinary Vite build for Azure, so that repeat visits can cache the assets.
