@@ -61,7 +61,9 @@ The older `repo:owner/name:...` form, still in many guides, would be refused.
    the mouse, and put the URL in the top-level README.
 
 ## Proposed defaults (change if wanted)
-- Region West Europe. It places the resource; the site is served globally.
+- Region East US 2, choosable at bootstrap and kept in the `AZURE_LOCATION`
+  repository variable. West Europe, the first choice, refused the owner's
+  subscription: it is closed to new customers.
 - No preview site per pull request yet.
 - Deploys need no approval once merged.
 
@@ -76,10 +78,13 @@ The older `repo:owner/name:...` form, still in many guides, would be refused.
 ## Checked
 - The Bicep compiles and lints, the workflows and script pass their linters, and
   every `az` flag used exists in Azure CLI 2.94.
-- The bootstrap script has been run only against stand-in `az` and `gh` commands.
+- The owner's first bootstrap run got as far as the resource groups, then West
+  Europe refused the identity. The script now validates the region first
+  (`infra/preflight.bicep`), and reuses what an earlier run made.
 
 ## Not verified
-- Nothing has run against Azure, including the sign-in.
+- Whether validation catches a closed region, or only creation does.
+- The sign-in, the Static Web App and the deployment have not run.
 - An old community report says redeploying the Bicep can change the token. If it
   does, have the deploy workflow read the token at run time, using the same
   sign-in, and drop the secret.
