@@ -33,15 +33,32 @@ az account set --subscription "<name or id>"
 infra/bootstrap.sh
 ```
 
-It shows the subscription and asks before changing anything. It creates:
+It shows the subscription and region and asks before changing anything. It
+creates:
 
 - `rg-cone-alone`, for the app, and `rg-cone-alone-identity`
 - a managed identity that only this repository's `main` branch can sign in as,
   with Contributor on `rg-cone-alone` and nothing else
-- the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
-  `AZURE_SUBSCRIPTION_ID`
+- the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+  `AZURE_SUBSCRIPTION_ID` and `AZURE_LOCATION`
 
 No password or key is created or stored.
+
+#### Choosing a region
+
+The default is `eastus2`. The site is served globally, so the region hardly
+matters to players. To choose another that Static Web Apps offers (`centralus`,
+`eastasia`, `eastus2`, `westeurope`, `westus2`):
+
+```bash
+LOCATION=centralus infra/bootstrap.sh
+```
+
+Azure closes some regions, West Europe among them, to customers with nothing
+there yet
+([why](https://learn.microsoft.com/azure/azure-resource-manager/troubleshooting/error-region-access-policy)).
+Before creating the identity, the script asks Azure to validate the region
+without creating anything. If a region is refused, run it again with another.
 
 ### 3. Create the Static Web App
 
@@ -110,4 +127,4 @@ az group delete --name rg-cone-alone
 az group delete --name rg-cone-alone-identity
 ```
 
-Then delete the secret and the three variables in the repository's settings.
+Then delete the secret and the four variables in the repository's settings.

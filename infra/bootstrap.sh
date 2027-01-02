@@ -4,7 +4,7 @@
 set -euo pipefail
 
 REPO=${REPO:-chrisabbotthauxwell/cone-alone}
-LOCATION=${LOCATION:-westeurope}
+HERE=$(cd "$(dirname "$0")" && pwd)
 APP_GROUP=rg-cone-alone                 # the workflows can change what is in here
 IDENTITY_GROUP=rg-cone-alone-identity   # and not who is trusted, which is in here
 IDENTITY=id-cone-alone-deploy
@@ -13,10 +13,29 @@ for tool in az gh; do
   command -v "$tool" >/dev/null || { echo "$tool is not installed." >&2; exit 1; }
 done
 
+# The region: what you ask for, else what was used last time, else East US 2.
+LOCATION=${LOCATION:-$(gh variable get AZURE_LOCATION --repo "$REPO" 2>/dev/null || true)}
+LOCATION=${LOCATION:-eastus2}
+case $LOCATION in
+  centralus | eastasia | eastus2 | westeurope | westus2) ;;
+  *) echo "Static Web Apps cannot be created in '$LOCATION'. Use centralus, eastasia, eastus2, westeurope or westus2." >&2; exit 1 ;;
+esac
+
+region_refused() {
+  cat >&2 <<REFUSED
+
+Azure refused '$LOCATION' (the reason is above). No identity or access was set up.
+Some regions are closed to new customers. Try another:
+  LOCATION=centralus infra/bootstrap.sh
+REFUSED
+  exit 1
+}
+
 subscription=$(az account show --query id -o tsv)
 tenant=$(az account show --query tenantId -o tsv)
 echo "Subscription: $(az account show --query name -o tsv) ($subscription)"
 echo "Repository:   $REPO"
+echo "Region:       $LOCATION"
 read -r -p "Set up deployment from this repository into this subscription? [y/N] " answer
 [[ $answer == [yY] ]] || { echo "Nothing changed."; exit 1; }
 
@@ -33,10 +52,21 @@ echo "Registering resource providers..."
 az provider register --namespace Microsoft.Web --wait
 az provider register --namespace Microsoft.ManagedIdentity --wait
 
-echo "Creating resource groups and the identity..."
-az group create --name "$APP_GROUP" --location "$LOCATION" --output none
-az group create --name "$IDENTITY_GROUP" --location "$LOCATION" --output none
-az identity create --resource-group "$IDENTITY_GROUP" --name "$IDENTITY" --location "$LOCATION" --output none
+echo "Creating resource groups..."
+# A group that is already there stays put: what is in it may be in another region.
+for group in "$APP_GROUP" "$IDENTITY_GROUP"; do
+  if [[ $(az group exists --name "$group") != true ]]; then
+    az group create --name "$group" --location "$LOCATION" --output none || region_refused
+  fi
+done
+
+if ! az identity show --resource-group "$IDENTITY_GROUP" --name "$IDENTITY" --output none 2>/dev/null; then
+  echo "Checking that Azure will accept '$LOCATION' (creates nothing)..."
+  az deployment group validate --resource-group "$APP_GROUP" --template-file "$HERE/preflight.bicep" \
+    --parameters location="$LOCATION" --output none || region_refused
+  echo "Creating the identity..."
+  az identity create --resource-group "$IDENTITY_GROUP" --name "$IDENTITY" --location "$LOCATION" --output none || region_refused
+fi
 client=$(az identity show --resource-group "$IDENTITY_GROUP" --name "$IDENTITY" --query clientId -o tsv)
 principal=$(az identity show --resource-group "$IDENTITY_GROUP" --name "$IDENTITY" --query principalId -o tsv)
 
@@ -61,6 +91,7 @@ echo "Saving the ids as repository variables (they are not secrets)..."
 gh variable set AZURE_CLIENT_ID --repo "$REPO" --body "$client"
 gh variable set AZURE_TENANT_ID --repo "$REPO" --body "$tenant"
 gh variable set AZURE_SUBSCRIPTION_ID --repo "$REPO" --body "$subscription"
+gh variable set AZURE_LOCATION --repo "$REPO" --body "$LOCATION"
 
 cat <<DONE
 

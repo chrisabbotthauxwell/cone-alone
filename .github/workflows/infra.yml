@@ -14,6 +14,7 @@ permissions:
 
 env:
   RESOURCE_GROUP: rg-cone-alone
+  AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus2' }}
 
 jobs:
   # No Azure sign-in here, so pull requests never hold any access.
@@ -22,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - run: az bicep build --file infra/preflight.bicep --stdout > /dev/null
       - run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
 
   deploy:
