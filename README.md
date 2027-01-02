@@ -47,6 +47,11 @@ Touch screens get an on-screen stick and buttons.
 - Three strips of reflective tape to find in each district.
 - All art and audio generated in code.
 
+## Hosting
+
+Merges to `main` deploy to Azure Static Web Apps. The first-time setup is in
+[infra/README.md](infra/README.md).
+
 ## Working on it
 
 ```bash
@@ -61,6 +66,7 @@ Chromium, fails on any page error and saves screenshots to `shots/`.
 src/sim/      headless simulation (physics, cone, hazards, NPCs)
 src/levels/   the five districts as plain data
 src/render/   three.js scene, models, painted textures, intro
+infra/        Azure infrastructure (Bicep) and its bootstrap script
 docs/plan/    build plan and decisions
 ```
 

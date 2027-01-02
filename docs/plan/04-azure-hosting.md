@@ -1,6 +1,6 @@
 # 4. Hosting on Azure Static Web Apps
 
-Status: **planned**, not started.
+Status: **built, awaiting the owner's first run** ([steps](../../infra/README.md)).
 
 ## Decisions (owner)
 - The infrastructure is Bicep in `infra/`, not set up by hand in the portal.
@@ -73,9 +73,13 @@ The older `repo:owner/name:...` form, still in many guides, would be refused.
 - Progress and slider values are kept per web address, so they do not follow
   from the current playable copy to the new one.
 
+## Checked
+- The Bicep compiles and lints, the workflows and script pass their linters, and
+  every `az` flag used exists in Azure CLI 2.94.
+- The bootstrap script has been run only against stand-in `az` and `gh` commands.
+
 ## Not verified
-- None of this has run against Azure.
-- Whether this setup can push a workflow file; if not, the owner adds it by hand.
+- Nothing has run against Azure, including the sign-in.
 - An old community report says redeploying the Bicep can change the token. If it
   does, have the deploy workflow read the token at run time, using the same
   sign-in, and drop the secret.

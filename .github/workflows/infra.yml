@@ -1,0 +1,59 @@
+# Creates and updates the Azure resources in infra/.
+name: Infrastructure
+
+on:
+  pull_request:
+    paths: ['infra/**', '.github/workflows/infra.yml']
+  push:
+    branches: [main]
+    paths: ['infra/**', '.github/workflows/infra.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RESOURCE_GROUP: rg-cone-alone
+
+jobs:
+  # No Azure sign-in here, so pull requests never hold any access.
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
+
+  deploy:
+    needs: compile
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: infrastructure
+      cancel-in-progress: false
+    env:
+      BOOTSTRAPPED: ${{ vars.AZURE_CLIENT_ID != '' }}
+    steps:
+      - name: Say why nothing is deployed
+        if: env.BOOTSTRAPPED != 'true'
+        run: echo "::notice title=Azure skipped::Run infra/bootstrap.sh first (see infra/README.md)."
+      - uses: actions/checkout@v7
+        if: env.BOOTSTRAPPED == 'true'
+      - uses: azure/login@v3
+        if: env.BOOTSTRAPPED == 'true'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: What will change
+        if: env.BOOTSTRAPPED == 'true'
+        run: az deployment group what-if --resource-group "$RESOURCE_GROUP" --parameters infra/main.bicepparam
+      - name: Deploy
+        if: env.BOOTSTRAPPED == 'true'
+        run: |
+          host=$(az deployment group create --resource-group "$RESOURCE_GROUP" --name "cone-alone-${{ github.run_id }}" \
+            --parameters infra/main.bicepparam --query properties.outputs.hostname.value -o tsv)
+          echo "Static Web App: https://$host" >> "$GITHUB_STEP_SUMMARY"
